@@ -102,6 +102,12 @@ export default async function ModulesPage() {
                   <span className="mkt-plan__per"> {t("perMonth")}</span>
                 </div>
                 <p>{desc}</p>
+                {id === "someavustaja" && (
+                  <div className="mkt-mod__aeo">
+                    <strong>{t("modSocialAeoTitle")}</strong>
+                    <p>{t("modSocialAeoDesc")}</p>
+                  </div>
+                )}
                 <ul className="mkt-mod__list">
                   {features.map((f) => (
                     <li key={f}>{f}</li>

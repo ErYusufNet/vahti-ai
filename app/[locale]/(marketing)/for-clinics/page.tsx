@@ -36,8 +36,10 @@ export default async function ForClinicsPage() {
     { who: "ai", text: t("chatAi3") },
   ];
 
+  // MOCK: havainnollistavat €-luvut (GÖREV C) — korvataan oikealla asiakasdatalla.
   const proofs = [1, 2, 3].map((n) => ({
     metric: t(`proof${n}Metric` as "proof1Metric"),
+    value: t(`proof${n}Value` as "proof1Value"),
     label: t(`proof${n}Label` as "proof1Label"),
     quote: t(`proof${n}Quote` as "proof1Quote"),
     who: t(`proof${n}Who` as "proof1Who"),
@@ -154,6 +156,7 @@ export default async function ForClinicsPage() {
             {proofs.map((p, i) => (
               <Reveal key={i} delay={i * 90} className="mkt-card mkt-testi">
                 <div className="mkt-testi__metric">{p.metric}</div>
+                <div className="mkt-testi__value">{p.value}</div>
                 <div className="mkt-testi__label">{p.label}</div>
                 <p className="mkt-testi__quote">“{p.quote}”</p>
                 <div className="mkt-testi__who">{p.who}</div>

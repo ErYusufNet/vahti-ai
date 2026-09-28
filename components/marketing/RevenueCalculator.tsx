@@ -11,9 +11,14 @@ export function RevenueCalculator() {
   const [missed, setMissed] = useState(15); // menetettyä yhteydenottoa / vko
   const [conv, setConv] = useState(35); // muuntuma-%
 
-  const { monthly, yearly } = useMemo(() => {
-    const m = value * missed * 4.33 * (conv / 100);
-    return { monthly: Math.round(m), yearly: Math.round(m * 12) };
+  const { lostMonthly, recoveredMonthly, recoveredYearly } = useMemo(() => {
+    const lost = value * missed * 4.33; // GÖREV E: kokonaispotentiaali ilman muuntumaa
+    const recovered = lost * (conv / 100);
+    return {
+      lostMonthly: Math.round(lost),
+      recoveredMonthly: Math.round(recovered),
+      recoveredYearly: Math.round(recovered * 12),
+    };
   }, [value, missed, conv]);
 
   const eur = (n: number) =>
@@ -56,11 +61,18 @@ export function RevenueCalculator() {
       </div>
 
       <div className="mkt-calc__result">
-        <div className="mkt-calc__result-label">{t("resultLabel")}</div>
-        <div className="mkt-calc__big">{eur(monthly)}</div>
+        <div className="mkt-calc__result-label">{t("lostLabel")}</div>
+        <div className="mkt-calc__big mkt-calc__big--lost">
+          {eur(lostMonthly)} <span className="mkt-calc__per">/ {t("monthly")}</span>
+        </div>
+
+        <div className="mkt-calc__result-label" style={{ marginTop: "1.1rem" }}>
+          {t("resultLabel")}
+        </div>
+        <div className="mkt-calc__big">{eur(recoveredMonthly)}</div>
         <div className="mkt-calc__result-label">{t("monthly")}</div>
         <div className="mkt-calc__yearly" style={{ marginTop: "0.7rem" }}>
-          {eur(yearly)} {t("yearly")}
+          {eur(recoveredYearly)} {t("yearly")}
         </div>
         <p className="mkt-calc__note">{t("recovered")}</p>
       </div>

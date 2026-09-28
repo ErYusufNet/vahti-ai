@@ -4,6 +4,7 @@ import { Reveal } from "@/components/marketing/Reveal";
 import { RevenueCalculator } from "@/components/marketing/RevenueCalculator";
 import { PricingTable } from "@/components/marketing/PricingTable";
 import { VoiceDemo } from "@/components/marketing/VoiceDemo";
+import { PainCompare } from "@/components/marketing/PainCompare";
 import { CallMeWidget } from "@/components/marketing/CallMeWidget";
 import { isTwilioConfigured } from "@/lib/voice/twilio";
 import {
@@ -80,6 +81,19 @@ export default async function LandingPage() {
               </Reveal>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* 3.5 — ENNEN/JÄLKEEN-VERTAILU */}
+      <section className="mkt-section" style={{ paddingTop: 0 }}>
+        <div className="mkt-shell">
+          <Reveal className="mkt-section__head mkt-section__head--center">
+            <h2>{t("compare.title")}</h2>
+            <p className="mkt-section__sub">{t("compare.subtitle")}</p>
+          </Reveal>
+          <Reveal>
+            <PainCompare />
+          </Reveal>
         </div>
       </section>
 

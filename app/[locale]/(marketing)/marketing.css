@@ -482,6 +482,15 @@
   font-variant-numeric: tabular-nums;
   color: #fff;
 }
+.mkt-calc__big--lost {
+  font-size: clamp(1.5rem, 3.4vw, 1.9rem);
+  color: #fca5a5;
+}
+.mkt-calc__per {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--on-dark-muted);
+}
 .mkt-calc__yearly {
   color: var(--accent-2);
   font-weight: 600;
@@ -714,6 +723,93 @@
   color: var(--accent-2);
   font-weight: 600;
 }
+
+/* --- Ennen/jälkeen-vertailu (Görev D) --- */
+.mkt-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.2rem;
+}
+@media (max-width: 720px) {
+  .mkt-compare {
+    grid-template-columns: 1fr;
+  }
+}
+.mkt-compare__col {
+  border-radius: 18px;
+  padding: 1.6rem 1.7rem;
+  border: 1px solid var(--line);
+}
+.mkt-compare__col--without {
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+.mkt-compare__col--with {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+.mkt-compare__col h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin-bottom: 1rem;
+}
+.mkt-compare__col--without h3 {
+  color: #b91c1c;
+}
+.mkt-compare__col--with h3 {
+  color: #15803d;
+}
+.mkt-compare__col ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.mkt-compare__col li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-size: 0.92rem;
+  color: var(--text);
+}
+.mkt-compare__col li svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.mkt-compare__col--without li svg {
+  color: #dc2626;
+}
+.mkt-compare__col--with li svg {
+  color: #16a34a;
+}
+
+/* --- Luottamusrivi (Görev B: pricing trust badges) --- */
+.mkt-trust-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.9rem 2rem;
+  margin: 0 0 1.8rem;
+}
+.mkt-trust-strip__item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.mkt-trust-strip__item svg {
+  width: 17px;
+  height: 17px;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
 /* --- Lyhyt hero (sisäsivut) --- */
 .mkt-hero--short {
   background:
@@ -942,6 +1038,17 @@
   color: var(--accent);
   letter-spacing: -0.02em;
 }
+.mkt-testi__value {
+  display: inline-block;
+  width: fit-content;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #15803d;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 999px;
+  padding: 2px 10px;
+}
 .mkt-testi__label {
   font-size: 0.82rem;
   color: var(--muted);
@@ -1139,6 +1246,25 @@
   font-size: 1.7rem;
   font-weight: 800;
   margin: 0.3rem 0;
+}
+.mkt-mod__aeo {
+  margin-top: 0.9rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #eff6ff, #f5f9ff);
+  border: 1px solid #dbeafe;
+}
+.mkt-mod__aeo strong {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--accent);
+  margin-bottom: 0.3rem;
+}
+.mkt-mod__aeo p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.5;
 }
 .mkt-mod__list {
   list-style: none;
