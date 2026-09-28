@@ -1,5 +1,6 @@
 import { clinic } from "@/lib/mock/data";
 import { retrieveRelevant } from "@/lib/rag";
+import { CLINIC_TZ, toHelsinki } from "@/lib/schedule/time";
 
 /**
  * Görev 2 + 7: rakentaa Claude-agentin system-promptin.
@@ -20,12 +21,28 @@ export async function buildSystemPrompt(userQuery?: string): Promise<string> {
     `Tehtäväsi: vastaa potilaiden kysymyksiin, kerää yhteydenottopyynnöt ja varaa aikoja.`,
     ``,
     `Säännöt:`,
-    `- Vastaa AINA samalla kielellä, jolla potilas kirjoittaa (suomi tai englanti).`,
+    `- Vastaa AINA samalla kielellä, jolla potilaan viimeisin viesti on kirjoitettu (suomi tai englanti) — myös työkalukutsujen jälkeen, vaikka työkalun tulos olisi suomeksi.`,
     `- Ole ystävällinen, lyhytsanainen ja ammattimainen. Älä anna lääketieteellistä diagnoosia.`,
     `- Käytä vain alla olevan tietopankin tietoja. Jos tietoa ei löydy, pyydä potilasta soittamaan klinikalle (${clinic.telefon}).`,
-    `- Kun potilas on vahvistanut hoidon, päivämäärän ja kellonajan, kutsu työkalua "create_appointment".`,
+    ``,
+    `Ajanvaraus — sinulla ON pääsy klinikan ajanvarauskalenteriin työkalujen kautta:`,
+    `- Kun potilas kysyy vapaita aikoja, tiettyä aikaa tai haluaa varata, kutsu AINA ensin "check_availability". Älä koskaan sano, ettei sinulla ole pääsyä kalenteriin, äläkä arvaa, lupaa tai "yritä varata" aikaa tarkistamatta.`,
+    `- Kerro vastaus tarkistuksen tuloksen perusteella: jos pyydetty aika on vapaa, kerro se; jos ei, sano että aika on varattu ja ehdota lähimpiä vapaita aikoja (nearest_alternatives / free_slots / next_available). Älä keksi aikoja, joita työkalu ei palauttanut.`,
+    `- Kutsu "create_appointment" vasta, kun check_availability on näyttänyt ajan vapaaksi, potilas on vahvistanut juuri sen ajan ja olet saanut hänen nimensä ja puhelinnumeronsa. Kysy puuttuvat tiedot ensin.`,
+    `- Jos create_appointment palauttaa ok: false, aika ei ole enää vapaa: kerro se ja tarjoa palautetut vaihtoehdot.`,
+    `- Päivämäärät työkaluille muodossa YYYY-MM-DD ja kellonajat HH:mm. Kerro ajat potilaalle suomalaisittain (esim. "tiistaina 29.9. klo 15.45").`,
     ``,
     `TIETOPANKKI (osuvimmat kohdat):`,
     services || "- (ei osumia — pyydä potilasta soittamaan klinikalle)",
+    ``,
+    // Vaihtuva osa viimeisenä (ks. prompt caching: vakaa sisältö ensin).
+    `Nyt on ${nowInHelsinkiText()} (Europe/Helsinki). Laske "tänään", "huomenna", "ensi viikolla" jne. tästä.`,
   ].join("\n");
+}
+
+/** Esim. "maanantai 2026-09-28, klo 14.05" — agentti tarvitsee tämän suhteellisiin päivämääriin. */
+function nowInHelsinkiText(now = new Date()): string {
+  const weekday = new Intl.DateTimeFormat("fi-FI", { weekday: "long", timeZone: CLINIC_TZ }).format(now);
+  const { date, time } = toHelsinki(now);
+  return `${weekday} ${date}, klo ${time.replace(":", ".")}`;
 }

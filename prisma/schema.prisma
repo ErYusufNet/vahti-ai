@@ -39,6 +39,7 @@ model Klinik {
   callbackPyynnot  CallbackRequest[]
   kullanimLoglar   UsageLog[]
   jonotuslista     Waitlist[]
+  aukioloajat      BusinessHours[]
 }
 
 /// GÖREV A — selaimen puhelu-widgetistä jätetty yhteydenottopyyntö.
@@ -143,6 +144,8 @@ model Appointment {
   potilaanNimi       String
   palvelu            String
   alkaa              DateTime
+  kestoMin           Int      @default(30) // käynnin pituus — vapaiden aikojen laskentaan
+  puhelin            String? // potilaan puhelin (agentin create_appointment)
   yhteystieto        String?
   calendarEventId    String? // Google Calendar -tapahtuman id (jos luotu)
   lahde              String   @default("agent") // agent | manual | voice | whatsapp
@@ -150,8 +153,10 @@ model Appointment {
   // Task 6 placeholder (Görev E, randevu bildirim sistemi): pending | synced | not_configured.
   // Pysyy "not_configured"-tilassa kunnes Google Calendar OAuth on oikeasti kytketty.
   calendarSyncStatus String   @default("not_configured")
-  // GÖREV D — varattu | peruttu | taytetty_jonosta (peruttu aika, jonka tilalle
-  // jonotuslistalta täytettiin uusi potilas) | jonosta (jonosta täytetty uusi varaus)
+  // Tila: odottaa (bekliyor) | varattu (onaylı) | peruttu (iptal)
+  //   + GÖREV D: taytetty_jonosta (peruttu aika, jonka tilalle jonosta täytettiin
+  //   uusi potilas) | jonosta (jonosta täytetty uusi varaus).
+  // Aikaa varaavat: odottaa, varattu, jonosta (ks. lib/schedule/availability.ts).
   tila               String   @default("varattu")
   korvattuAjallaId   String? // taytetty_jonosta → jonosta tehdyn uuden varauksen id
   createdAt          DateTime @default(now())
@@ -161,6 +166,7 @@ model Appointment {
 
   @@index([klinikId])
   @@index([alkaa])
+  @@index([klinikId, alkaa])
 }
 
 /// GÖREV C — käyttö-/kustannusseurannan loki (ääni-AI minuutit, WhatsApp- ja
@@ -211,3 +217,17 @@ model Waitlist {
   @@index([klinikId, tila])
 }
 
+/// Klinikan aukioloajat viikonpäivittäin (agentin check_availability).
+/// Puuttuva rivi = suljettu. Ilman rivejä käytetään oletusta
+/// (lib/schedule/availability.ts DEFAULT_BUSINESS_HOURS: ma–pe 8–18, la 9–14).
+model BusinessHours {
+  id          String @id @default(cuid())
+  klinikId    String
+  viikonpaiva Int // ISO: 1 = maanantai … 7 = sunnuntai
+  avaa        String // "08:00" (Europe/Helsinki)
+  sulkee      String // "18:00"
+
+  klinik Klinik @relation(fields: [klinikId], references: [id], onDelete: Cascade)
+
+  @@unique([klinikId, viikonpaiva])
+}

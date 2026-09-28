@@ -11,6 +11,8 @@ import {
   type FillResult,
   type AppointmentStatus,
 } from "@/lib/waitlist-match";
+import { listMockBookings } from "@/lib/schedule/mock-store";
+import { addDays, helsinkiToUtc, todayInHelsinki } from "@/lib/schedule/time";
 
 const DAY = 24 * 3600_000;
 
@@ -21,17 +23,25 @@ function at(dayOffset: number, hour: number, minute = 0): string {
   return d.toISOString();
 }
 
+/**
+ * Sama demo-varauskirja kuin agentin check_availability-työkalulla
+ * (lib/schedule/mock-store.ts), joten kalenteri ja tekoäly näkevät samat ajat.
+ */
 function mockAppointments(): CalendarAppointment[] {
-  return [
-    { id: "ap1", potilaanNimi: "Matti Virtanen", palvelu: "Implantti", alkaa: at(1, 9), tila: "varattu" },
-    { id: "ap2", potilaanNimi: "Anna Nieminen", palvelu: "Näkymätön oikomishoito", alkaa: at(1, 11, 30), tila: "varattu" },
-    { id: "ap3", potilaanNimi: "Pekka Hämäläinen", palvelu: "Perustarkastus", alkaa: at(1, 14), tila: "varattu" },
-    { id: "ap4", potilaanNimi: "Liisa Korhonen", palvelu: "Klinikkavalkaisu", alkaa: at(2, 10), tila: "varattu" },
-    { id: "ap5", potilaanNimi: "Emma Järvinen", palvelu: "Hammaskiven poisto", alkaa: at(2, 13, 15), tila: "varattu" },
-    { id: "ap6", potilaanNimi: "Antti Laaksonen", palvelu: "Implantti", alkaa: at(3, 9), tila: "varattu" },
-    { id: "ap7", potilaanNimi: "Timo Rantala", palvelu: "Juurihoito", alkaa: at(3, 15), tila: "varattu" },
-    { id: "ap8", potilaanNimi: "Hanna Väisänen", palvelu: "Perustarkastus", alkaa: at(4, 8, 30), tila: "varattu" },
-  ];
+  const today = todayInHelsinki();
+  const out: CalendarAppointment[] = [];
+  for (let i = 1; i <= 4; i++) {
+    for (const b of listMockBookings(addDays(today, i))) {
+      out.push({
+        id: b.id,
+        potilaanNimi: b.potilaanNimi,
+        palvelu: b.palvelu,
+        alkaa: helsinkiToUtc(b.date, b.start).toISOString(),
+        tila: b.tila as AppointmentStatus,
+      });
+    }
+  }
+  return out;
 }
 
 function mockWaitlist(): WaitlistEntry[] {
