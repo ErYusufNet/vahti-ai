@@ -28,6 +28,20 @@ export type WorkflowRunResult = {
 
 const FOUR_HOURS = 4 * 3600_000;
 const SIXTY_DAYS = 60 * 24 * 3600_000;
+const ONE_DAY = 24 * 3600_000;
+const SPEED_TO_LEAD_LIMIT_SEC = 60;
+
+/**
+ * GÖREV A — Pikavastaus-simulaatio: deterministinen "soittoviive" (12–58 s)
+ * liidin id:stä, jotta sama liidi näyttää aina saman arvon. Ei Twilio-kutsua.
+ */
+function simulatedCallDelaySec(id: string): number {
+  let h = 0;
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return 12 + (h % (SPEED_TO_LEAD_LIMIT_SEC - 14));
+}
+const speedToLeadReason = (id: string) =>
+  `Soitettu ${simulatedCallDelaySec(id)} s kuluttua (< ${SPEED_TO_LEAD_LIMIT_SEC} s) — simulaatio`;
 
 export async function runWorkflow(
   id: string,
@@ -56,7 +70,17 @@ export async function runWorkflow(
   const matched: WorkflowRunResult["matched"] = [];
   let sent = 0;
 
-  if (def.id === "kuuma-seuranta") {
+  if (def.id === "ensikontaktisoitto") {
+    // Vain loki: uudet liidit viimeisen vuorokauden ajalta, ei oikeaa puhelua.
+    const rows = await prisma.lead.findMany({
+      where: { pipelineAsamasi: "uusi", createdAt: { gte: new Date(now - ONE_DAY) } },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+    });
+    for (const lead of rows) {
+      matched.push({ kohde: lead.isim ?? lead.id, syy: speedToLeadReason(lead.id), kanava: "simulaatio" });
+    }
+  } else if (def.id === "kuuma-seuranta") {
     const rows = await prisma.lead.findMany({
       where: {
         pipelineAsamasi: { in: ["kuuma", "arviointi"] },
@@ -167,7 +191,9 @@ export async function runWorkflow(
     matched,
     sent,
     note:
-      sent === 0 && !dryRun
+      def.id === "ensikontaktisoitto"
+        ? "Pikavastaus on toistaiseksi simulaatio — oikeita puheluita ei soitettu (ei Twilio-kutsua)."
+        : sent === 0 && !dryRun
         ? "Ei lähetettyjä viestejä (ei WhatsApp-avainta tai ei numeroita) — muuten toiminto suoritettu."
         : undefined,
   };
@@ -176,7 +202,13 @@ export async function runWorkflow(
 /** Ilman DB:tä: simulaatio mock-datasta. */
 function simulateWithMock(id: string, nimi: string): WorkflowRunResult {
   let matched: WorkflowRunResult["matched"] = [];
-  if (id === "kuuma-seuranta") {
+  if (id === "ensikontaktisoitto") {
+    matched = MOCK_LEADS.filter((l) => l.pipelineAsamasi === "uusi").map((l) => ({
+      kohde: l.isim,
+      syy: speedToLeadReason(l.id),
+      kanava: "simulaatio",
+    }));
+  } else if (id === "kuuma-seuranta") {
     matched = MOCK_LEADS.filter((l) =>
       ["kuuma", "arviointi"].includes(l.pipelineAsamasi),
     ).map((l) => ({

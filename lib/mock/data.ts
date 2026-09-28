@@ -320,6 +320,7 @@ export const workflows: Workflow[] = [
 
 /** Näiden työnkulkujen "Aja"-nappi suorittaa oikean logiikan (lib/workflows/runner.ts). */
 export const IMPLEMENTED_WORKFLOWS = new Set([
+  "ensikontaktisoitto", // GÖREV A — Pikavastaus (simulaatio, ks. runner.ts)
   "kuuma-seuranta",
   "ajanvaraus-muistutus",
   "reaktivointi",

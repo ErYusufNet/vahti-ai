@@ -14,6 +14,16 @@ export type WorkflowDef = {
 
 export const WORKFLOW_DEFS: WorkflowDef[] = [
   {
+    // GÖREV A — "Pikavastaus"-avustaja (speed-to-lead). Toistaiseksi vain
+    // simulaatio: kirjaa lokiin "soitettu 60 s sisällä" ilman Twilio-kutsua.
+    id: "ensikontaktisoitto",
+    nimi: "Ensikontaktisoitto",
+    kuvaus: "Soittaa uudelle liidille automaattisesti 60 sekunnin sisällä yhteydenotosta.",
+    liipaisin: "Uusi liidi luotu",
+    cron: "* * * * *", // minuutin välein
+    aktiivinen: false, // luonnos — ajetaan käsin "Aja"-napista
+  },
+  {
     id: "kuuma-seuranta",
     nimi: "Kuuma seuranta",
     kuvaus:

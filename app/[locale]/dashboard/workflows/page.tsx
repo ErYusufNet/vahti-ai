@@ -1,11 +1,12 @@
 import { getTranslations } from "next-intl/server";
-import { WorkflowsView } from "@/components/dashboard/WorkflowsView";
+import { AssistantsView } from "@/components/dashboard/AssistantsView";
 import { workflows } from "@/lib/mock/data";
+import { listAssistants } from "@/lib/assistants";
 
 /**
- * Görev 8 (UI) — /dashboard/workflows
- * Automaatioiden lista + kuivaharjoitus. Oikea ajastin/jono puuttuu
- * (ks. lib/workflows/engine.ts).
+ * GÖREV A — /dashboard/workflows = "AI-avustajat". Aiemmat työnkulut
+ * ryhmitelty kuuden avustajan alle (lib/assistants.ts); jokaisen avustajan
+ * kortilta voi edelleen ajaa sen työnkulut (lib/workflows/runner.ts).
  */
 export default async function WorkflowsPage() {
   const t = await getTranslations("Workflows");
@@ -13,7 +14,7 @@ export default async function WorkflowsPage() {
     <div>
       <h1 className="dash-page-title">{t("title")}</h1>
       <p className="dash-page-sub">{t("subtitle")}</p>
-      <WorkflowsView workflows={workflows} />
+      <AssistantsView assistants={listAssistants()} workflows={workflows} />
     </div>
   );
 }
