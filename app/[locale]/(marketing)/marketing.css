@@ -651,6 +651,69 @@
   margin-top: 0.6rem;
 }
 
+/* --- "Soita minulle" -demo (Görev I) --- */
+.mkt-callme {
+  max-width: 460px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.mkt-callme__row {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  gap: 0.8rem;
+}
+.mkt-callme label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--on-dark-muted);
+}
+.mkt-callme select,
+.mkt-callme input {
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  padding: 0.6rem 0.7rem;
+  font-size: 0.95rem;
+}
+.mkt-callme select:focus,
+.mkt-callme input:focus {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 1px;
+}
+.mkt-callme__submit {
+  position: relative;
+  justify-content: center;
+}
+.mkt-callme__soon {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.mkt-callme__note {
+  font-size: 0.8rem;
+  color: var(--on-dark-muted);
+  text-align: center;
+}
+.mkt-callme__note--mock {
+  color: #fcd34d;
+}
+.mkt-callme__note--error {
+  color: #fca5a5;
+}
+.mkt-callme__link {
+  color: var(--accent-2);
+  font-weight: 600;
+}
 /* --- Lyhyt hero (sisäsivut) --- */
 .mkt-hero--short {
   background:

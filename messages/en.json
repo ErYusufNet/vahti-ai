@@ -83,6 +83,22 @@
       "step3Title": "Publish",
       "step3Desc": "Connect your phone number and WhatsApp. Vahti AI starts answering right away."
     },
+    "callMe": {
+      "title": "Try it: call me",
+      "subtitle": "Give us your number and Vahti AI will call you right away, so you can hear what an AI phone call actually sounds like.",
+      "countryCodeLabel": "Country code",
+      "phoneLabel": "Phone number",
+      "cta": "Call me",
+      "sending": "Calling…",
+      "comingSoonBadge": "Coming soon",
+      "mockMessage": "This feature isn't active on the demo account yet — get in touch and we'll set up a live demo call.",
+      "mockCta": "Get in touch",
+      "success": "The call is on its way! Your phone should ring shortly.",
+      "errorGeneric": "Couldn't start the call. Please try again shortly.",
+      "errorRateLimit": "Too many attempts — please try again shortly.",
+      "invalidPhone": "Please check the phone number.",
+      "privacyNote": "We only use this number to place this demo call."
+    },
     "footer": {
       "tagline": "AI receptionist for healthcare clinics in Finland.",
       "colProduct": "Product",

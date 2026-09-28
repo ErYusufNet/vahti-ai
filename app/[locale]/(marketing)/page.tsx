@@ -4,6 +4,8 @@ import { Reveal } from "@/components/marketing/Reveal";
 import { RevenueCalculator } from "@/components/marketing/RevenueCalculator";
 import { PricingTable } from "@/components/marketing/PricingTable";
 import { VoiceDemo } from "@/components/marketing/VoiceDemo";
+import { CallMeWidget } from "@/components/marketing/CallMeWidget";
+import { isTwilioConfigured } from "@/lib/voice/twilio";
 import {
   IconPhone,
   IconChat,
@@ -112,6 +114,21 @@ export default async function LandingPage() {
           </Reveal>
           <Reveal>
             <VoiceDemo />
+          </Reveal>
+        </div>
+      </section>
+
+      {/* 4.6 — "SOITA MINULLE" -DEMO (Görev I, Twilio-lähtevä puhelu / mock) */}
+      <section className="mkt-section mkt-calc" style={{ paddingTop: "2.6rem" }}>
+        <div className="mkt-shell mkt-shell--narrow">
+          <Reveal className="mkt-section__head mkt-section__head--center">
+            <h2>{t("callMe.title")}</h2>
+            <p className="mkt-section__sub" style={{ color: "var(--on-dark-muted)" }}>
+              {t("callMe.subtitle")}
+            </p>
+          </Reveal>
+          <Reveal>
+            <CallMeWidget configured={isTwilioConfigured()} />
           </Reveal>
         </div>
       </section>

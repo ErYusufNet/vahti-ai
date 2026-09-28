@@ -83,6 +83,22 @@
       "step3Title": "Julkaise",
       "step3Desc": "Kytke puhelinnumero ja WhatsApp. Vahti AI alkaa vastata heti."
     },
+    "callMe": {
+      "title": "Kokeile: soita minulle",
+      "subtitle": "Anna numerosi, niin Vahti AI soittaa sinulle heti ja näyttää, miltä tekoälypuhelu oikeasti kuulostaa.",
+      "countryCodeLabel": "Maakoodi",
+      "phoneLabel": "Puhelinnumero",
+      "cta": "Soita minulle",
+      "sending": "Soitetaan…",
+      "comingSoonBadge": "Tulossa",
+      "mockMessage": "Tämä ominaisuus ei ole vielä aktiivinen demo-tilillä — ota yhteyttä, niin järjestämme live-esittelyn.",
+      "mockCta": "Ota yhteyttä",
+      "success": "Puhelu käynnistyi! Puhelimesi pitäisi soida hetken kuluttua.",
+      "errorGeneric": "Puhelua ei voitu käynnistää. Yritä hetken kuluttua uudelleen.",
+      "errorRateLimit": "Liian monta yritystä — yritä hetken kuluttua uudelleen.",
+      "invalidPhone": "Tarkista puhelinnumero.",
+      "privacyNote": "Käytämme numeroa vain tämän demopuhelun soittamiseen."
+    },
     "footer": {
       "tagline": "Tekoälyvastaanottovirkailija terveydenhuollon klinikoille Suomessa.",
       "colProduct": "Tuote",
