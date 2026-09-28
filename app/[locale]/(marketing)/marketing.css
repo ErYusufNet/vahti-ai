@@ -724,6 +724,136 @@
   font-weight: 600;
 }
 
+/* --- Integraatiovitriini (IntegrationShowcase) --- */
+.mkt-intg {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+}
+.mkt-intg__group-title {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin: 0 0 0.7rem;
+}
+.mkt-intg__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 0.75rem;
+}
+.mkt-intg__badge {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+  padding: 0.75rem 0.9rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+.mkt-intg__badge:hover {
+  border-color: #bfdbfe;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+}
+.mkt-intg__mono {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: #1e40af;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.mkt-intg__name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mkt-intg__tag {
+  flex-shrink: 0;
+  font-size: 0.64rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+/* Suomalaiset potilastietojärjestelmät korostettuna (antrasiitti-kehys) */
+.mkt-intg__group--featured {
+  padding: 1.1rem;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #f1f7ff, #fff);
+  border: 1px solid #dbeafe;
+}
+.mkt-intg__group--featured .mkt-intg__mono {
+  background: var(--ink);
+  color: var(--accent-2);
+}
+/* WhatsApp + Twilio — jo käytössä (vihreä) */
+.mkt-intg__tag--live {
+  color: #15803d;
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+.mkt-intg__tag--live::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: #22c55e;
+  vertical-align: 1px;
+}
+.mkt-intg__badge.is-live .mkt-intg__mono {
+  background: #dcfce7;
+  color: #166534;
+}
+.mkt-intg__note {
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: 0.2rem 0 0;
+}
+@media (max-width: 480px) {
+  .mkt-intg__grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .mkt-intg__badge {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.45rem;
+  }
+  .mkt-intg__name {
+    white-space: normal;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mkt-intg__badge,
+  .mkt-intg__badge:hover {
+    transition: none;
+    transform: none;
+  }
+}
+
 /* --- Ennen/jälkeen-vertailu (Görev D) --- */
 .mkt-compare {
   display: grid;

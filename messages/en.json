@@ -979,5 +979,17 @@
     "waitlistBooked": "Booked",
     "anyService": "Any treatment",
     "priority": "priority {priority}"
+  },
+  "Integrations": {
+    "title": "Compatible with the systems your clinic already uses",
+    "subtitle": "Two-way sync. No migrations, no double data entry.",
+    "live": "Live",
+    "soon": "Coming soon",
+    "group_finnish": "Finnish patient record systems",
+    "group_messaging": "Messaging channels",
+    "group_calendar": "Calendar & booking",
+    "group_crm": "CRM & marketing",
+    "group_automation": "Automation & data",
+    "note": "Integrations roll out in stages. Tell us which system your clinic uses — we prioritise accordingly."
   }
 }

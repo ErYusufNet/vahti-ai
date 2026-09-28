@@ -6,6 +6,7 @@ import { PricingTable } from "@/components/marketing/PricingTable";
 import { VoiceDemo } from "@/components/marketing/VoiceDemo";
 import { PainCompare } from "@/components/marketing/PainCompare";
 import { CallMeWidget } from "@/components/marketing/CallMeWidget";
+import { IntegrationShowcase } from "@/components/marketing/IntegrationShowcase";
 import { isTwilioConfigured } from "@/lib/voice/twilio";
 import {
   IconPhone,
@@ -20,6 +21,7 @@ import {
 export default async function LandingPage() {
   const t = await getTranslations("Landing");
   const tp = await getTranslations("Pricing");
+  const tIntg = await getTranslations("Integrations");
 
   const features = [
     { Icon: IconPhone, title: t("features.voiceTitle"), desc: t("features.voiceDesc") },
@@ -165,6 +167,19 @@ export default async function LandingPage() {
               </Reveal>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* 5.5 — INTEGRAATIOT (sama vitriini kuin /for-clinics) */}
+      <section className="mkt-section" id="integrations">
+        <div className="mkt-shell">
+          <Reveal className="mkt-section__head mkt-section__head--center">
+            <h2>{tIntg("title")}</h2>
+            <p className="mkt-section__sub">{tIntg("subtitle")}</p>
+          </Reveal>
+          <Reveal>
+            <IntegrationShowcase />
+          </Reveal>
         </div>
       </section>
 

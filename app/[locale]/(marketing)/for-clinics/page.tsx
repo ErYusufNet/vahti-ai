@@ -4,6 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { Reveal } from "@/components/marketing/Reveal";
 import { Faq } from "@/components/marketing/Faq";
 import { VoiceDemo } from "@/components/marketing/VoiceDemo";
+import { IntegrationShowcase } from "@/components/marketing/IntegrationShowcase";
 import { ImpactStats } from "@/components/ImpactStats";
 import {
   IconClock,
@@ -20,6 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** GÖREV B — /[locale]/for-clinics : sektöre özel iniş sayfası */
 export default async function ForClinicsPage() {
   const t = await getTranslations("ForClinics");
+  const tIntg = await getTranslations("Integrations");
 
   const pains = [
     { Icon: IconClock, title: t("pain1Title"), desc: t("pain1Desc") },
@@ -177,6 +179,19 @@ export default async function ForClinicsPage() {
               </Reveal>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* Integraatiot */}
+      <section className="mkt-section">
+        <div className="mkt-shell">
+          <Reveal className="mkt-section__head mkt-section__head--center">
+            <h2>{tIntg("title")}</h2>
+            <p className="mkt-section__sub">{tIntg("subtitle")}</p>
+          </Reveal>
+          <Reveal>
+            <IntegrationShowcase />
+          </Reveal>
         </div>
       </section>
 

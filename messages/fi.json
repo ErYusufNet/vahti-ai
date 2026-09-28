@@ -979,5 +979,17 @@
     "waitlistBooked": "Varattu",
     "anyService": "Mikä tahansa hoito",
     "priority": "prioriteetti {priority}"
+  },
+  "Integrations": {
+    "title": "Kliniikkasi käyttämien järjestelmien kanssa yhteensopiva",
+    "subtitle": "Kaksisuuntainen synkronointi. Ei siirtoja, ei kaksinkertaista tallennusta.",
+    "live": "Käytössä",
+    "soon": "Pian saatavilla",
+    "group_finnish": "Suomalaiset potilastietojärjestelmät",
+    "group_messaging": "Viestintäkanavat",
+    "group_calendar": "Kalenteri ja ajanvaraus",
+    "group_crm": "CRM ja markkinointi",
+    "group_automation": "Automaatio ja data",
+    "note": "Integraatiot otetaan käyttöön vaiheittain. Kerro, mitä järjestelmää klinikkasi käyttää — priorisoimme sen mukaan."
   }
 }
