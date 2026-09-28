@@ -1,12 +1,13 @@
-import { getTranslations, getLocale } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { WeeklyChart } from "@/components/dashboard/WeeklyChart";
-import { overview, activity } from "@/lib/mock/data";
-import { timeAgo } from "@/lib/format";
+import { overview } from "@/lib/mock/data";
+import { listRecentActivity } from "@/lib/activity";
+import { LiveActivityFeed } from "@/components/dashboard/LiveActivityFeed";
 
 /** Görev 3 — /dashboard/overview */
 export default async function OverviewPage() {
   const t = await getTranslations("Overview");
-  const locale = await getLocale();
+  const { rows, backend } = await listRecentActivity({ limit: 8 });
 
   const kpis = [
     { label: t("conversationsToday"), value: overview.tanaan.keskustelut },
@@ -48,14 +49,7 @@ export default async function OverviewPage() {
 
         <div className="card">
           <div className="section-title">{t("activityTitle")}</div>
-          {activity.map((a) => (
-            <div className="activity-item" key={a.id}>
-              <span>{a.mita}</span>
-              <span className="activity-item__meta">
-                {a.kuka} · {timeAgo(a.aika, locale)}
-              </span>
-            </div>
-          ))}
+          <LiveActivityFeed initialRows={rows} initialBackend={backend} variant="full" />
         </div>
       </div>
     </div>

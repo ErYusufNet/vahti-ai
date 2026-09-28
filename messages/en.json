@@ -501,6 +501,13 @@
     "channelVoice": "Call",
     "channelChat": "Chat"
   },
+  "Notifications": {
+    "liveLabel": "Updates automatically",
+    "mockNote": "Mock data",
+    "empty": "No new activity yet.",
+    "callsFeedTitle": "Latest appointments and missed contacts",
+    "pipelineFeedTitle": "Latest appointments and leads"
+  },
   "Callbacks": {
     "title": "Callback requests",
     "subtitle": "Messages left via the call widget, assigned round-robin to the team",
@@ -657,6 +664,17 @@
     "backupDemoNote": "Not saved — requires a database (DATABASE_URL + npm run db:push).",
     "backupTwilioOn": "Call forwarding to the backup number is active (Twilio).",
     "backupTwilioTodo": "TODO: real call forwarding to the backup number requires TWILIO_ACCOUNT_SID in .env. Without it, forwarding is simulated (shown in the UI).",
+    "notifyTitle": "Appointment notifications",
+    "notifySub": "When the AI (phone, WhatsApp, website chat) creates a new appointment, a notification is sent here.",
+    "notifyEmailLabel": "Notification email",
+    "notifyPhoneLabel": "Notification phone (SMS, optional)",
+    "notifySave": "Save",
+    "notifySaved": "Saved.",
+    "notifyDemoNote": "Not saved — requires a database (DATABASE_URL + npm run db:push).",
+    "notifyEmailOn": "Email notifications are active (Resend).",
+    "notifyEmailTodo": "Email notifications are not active — add RESEND_API_KEY to .env. Until then, notifications are only logged (mock).",
+    "notifySmsOn": "SMS notifications are active (Twilio).",
+    "notifySmsTodo": "SMS notifications require TWILIO_ACCOUNT_SID, auth token and phone number in .env. Without them, SMS is silently skipped.",
     "teamRoutingNote": "New callback requests are assigned to this team round-robin (visible on the Callback requests tab).",
     "tabGeneral": "General",
     "tabUsage": "Usage",

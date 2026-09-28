@@ -4,8 +4,10 @@ import { integrationStatus, env } from "@/lib/env";
 import { isDbAvailable } from "@/lib/db";
 import { getBackupNumber, assigneeCounts } from "@/lib/callbacks";
 import { getMonthlyUsage } from "@/lib/usage";
+import { getNotificationSettings } from "@/lib/clinic-settings";
 import { ShareLinkCard } from "@/components/dashboard/ShareLinkCard";
 import { BackupNumberForm } from "@/components/dashboard/BackupNumberForm";
+import { NotificationSettingsForm } from "@/components/dashboard/NotificationSettingsForm";
 import { SettingsTabs } from "@/components/dashboard/SettingsTabs";
 import { UsageMeter } from "@/components/dashboard/UsageMeter";
 
@@ -34,6 +36,7 @@ export default async function SettingsPage() {
     { name: "Embeddings (RAG)", live: st.embeddings, task: "7" },
     { name: "Twilio (puhelut)", live: st.twilio, task: "9" },
     { name: "Soniox (STT + TTS)", live: st.soniox, task: "9" },
+    { name: "Resend (ajanvarausilmoitukset)", live: st.resend, task: "Bildirim A" },
     // Säilytetty vertailua varten — eivät enää kytkettynä puhelinvirtaan.
     { name: "Deepgram (STT, ei käytössä)", live: st.deepgram, task: "9" },
     { name: "ElevenLabs (TTS, ei käytössä)", live: st.elevenlabs, task: "9" },
@@ -43,6 +46,7 @@ export default async function SettingsPage() {
   const dbUp = await isDbAvailable();
   const cbCounts = await assigneeCounts();
   const usage = await getMonthlyUsage();
+  const notifySettings = await getNotificationSettings();
 
   const roleLabel = (r: string) =>
     r === "omistaja"
@@ -80,6 +84,19 @@ export default async function SettingsPage() {
           initial={backupNumber ?? ""}
           canSave={dbUp}
           twilioConfigured={integrationStatus().twilio}
+        />
+      </div>
+
+      {/* Randevu bildirim sistemi GÖREV A/D — ilmoitussähköposti + SMS */}
+      <div className="card" style={{ marginBottom: "1.2rem" }}>
+        <div className="section-title">{t("notifyTitle")}</div>
+        <p className="dash-page-sub">{t("notifySub")}</p>
+        <NotificationSettingsForm
+          initialEmail={notifySettings.notificationEmail ?? ""}
+          initialPhone={notifySettings.notificationPhone ?? ""}
+          canSave={dbUp}
+          resendConfigured={st.resend}
+          smsConfigured={st.twilio}
         />
       </div>
 

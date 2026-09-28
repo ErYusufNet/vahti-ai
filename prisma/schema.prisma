@@ -15,20 +15,22 @@ datasource db {
 
 /// Klinikka (tenant).
 model Klinik {
-  id               String   @id @default(cuid())
-  slug             String?  @unique // jaettava puhelulinkki: /call/<slug>  (GÖREV B)
-  ad               String
-  email            String   @unique
-  telefon          String?
-  varayhteysNumero String? // PSTN-varayhteys (GÖREV C)
-  sehir            String?
-  ulke             String   @default("FI")
-  sektor           String?
-  aiDili           String   @default("fi")
-  saatDilimi       String   @default("Europe/Helsinki")
-  plan             String   @default("essential")
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  id                String   @id @default(cuid())
+  slug              String?  @unique // jaettava puhelulinkki: /call/<slug>  (GÖREV B)
+  ad                String
+  email             String   @unique
+  telefon           String?
+  varayhteysNumero  String? // PSTN-varayhteys (GÖREV C)
+  notificationEmail String? // Randevu bildirim sistemi GÖREV A — ilmoitusten vastaanottaja (tyhjä = käytä `email`-kenttää)
+  notificationPhone String? // Randevu bildirim sistemi GÖREV D — SMS-ilmoitusten vastaanottaja (E.164)
+  sehir             String?
+  ulke              String   @default("FI")
+  sektor            String?
+  aiDili            String   @default("fi")
+  saatDilimi        String   @default("Europe/Helsinki")
+  plan              String   @default("essential")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
   kullanicilar     Kullanici[]
   leadler          Lead[]
@@ -134,17 +136,20 @@ model KnowledgeEntry {
 
 /// Görev 6 — paikallinen kopio Google Calendar -varauksesta.
 model Appointment {
-  id              String   @id @default(cuid())
-  klinikId        String
-  leadId          String?
-  potilaanNimi    String
-  palvelu         String
-  alkaa           DateTime
-  yhteystieto     String?
-  calendarEventId String? // Google Calendar -tapahtuman id (jos luotu)
-  lahde           String   @default("agent") // agent | manual | voice | whatsapp
-  muistutettu     Boolean  @default(false)
-  createdAt       DateTime @default(now())
+  id                 String   @id @default(cuid())
+  klinikId           String
+  leadId             String?
+  potilaanNimi       String
+  palvelu            String
+  alkaa              DateTime
+  yhteystieto        String?
+  calendarEventId    String? // Google Calendar -tapahtuman id (jos luotu)
+  lahde              String   @default("agent") // agent | manual | voice | whatsapp
+  muistutettu        Boolean  @default(false)
+  // Task 6 placeholder (Görev E, randevu bildirim sistemi): pending | synced | not_configured.
+  // Pysyy "not_configured"-tilassa kunnes Google Calendar OAuth on oikeasti kytketty.
+  calendarSyncStatus String   @default("not_configured")
+  createdAt          DateTime @default(now())
 
   klinik Klinik @relation(fields: [klinikId], references: [id], onDelete: Cascade)
   lead   Lead?  @relation(fields: [leadId], references: [id], onDelete: SetNull)
@@ -180,3 +185,4 @@ model WorkflowRun {
 
   @@index([workflowId, executedAt])
 }
+

@@ -60,6 +60,10 @@ export const env = {
   sonioxKey: () => get("SONIOX_API_KEY"),
   sonioxVoice: () => get("SONIOX_VOICE") ?? "Adrian",
 
+  // Randevu bildirim sistemi GÖREV A — Resend (sähköposti-ilmoitukset).
+  resendApiKey: () => get("RESEND_API_KEY"),
+  resendFromEmail: () => get("RESEND_FROM_EMAIL") ?? "Vahti AI <onboarding@resend.dev>",
+
   // Tietokanta
   databaseUrl: () => get("DATABASE_URL"),
 };
@@ -72,7 +76,8 @@ export type IntegrationName =
   | "twilio"
   | "deepgram"
   | "elevenlabs"
-  | "soniox";
+  | "soniox"
+  | "resend";
 
 export function integrationStatus(): Record<IntegrationName, boolean> {
   return {
@@ -92,6 +97,8 @@ export function integrationStatus(): Record<IntegrationName, boolean> {
     deepgram: !!env.deepgramKey(),
     elevenlabs: !!env.elevenLabsKey(),
     soniox: !!env.sonioxKey(),
+    // Randevu bildirim sistemi GÖREV A.
+    resend: !!env.resendApiKey(),
   };
 }
 

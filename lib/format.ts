@@ -24,3 +24,25 @@ export function scoreClass(score: number): string {
   if (score >= 40) return "score score--mid";
   return "score score--lo";
 }
+
+/** "2026-09-12" -> "12.9.2026" (randevu bildirim sistemi — e-posta/SMS-sisältö). */
+export function formatFiDate(isoDate: string): string {
+  const [y, m, d] = isoDate.split("-");
+  return `${Number(d)}.${Number(m)}.${y}`;
+}
+
+/** Date -> "12.9.2026 klo 14.00" (Europe/Helsinki). */
+export function formatFiDateTime(date: Date): string {
+  const d = new Intl.DateTimeFormat("fi-FI", {
+    timeZone: "Europe/Helsinki",
+    day: "numeric",
+    month: "numeric",
+    year: "numeric",
+  }).format(date);
+  const t = new Intl.DateTimeFormat("fi-FI", {
+    timeZone: "Europe/Helsinki",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+  return `${d} klo ${t}`;
+}

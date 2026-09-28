@@ -501,6 +501,13 @@
     "channelVoice": "Puhelu",
     "channelChat": "Chat"
   },
+  "Notifications": {
+    "liveLabel": "Päivittyy automaattisesti",
+    "mockNote": "Mock-data",
+    "empty": "Ei uusia tapahtumia vielä.",
+    "callsFeedTitle": "Uusimmat ajanvaraukset ja vastaamattomat yhteydenotot",
+    "pipelineFeedTitle": "Uusimmat ajanvaraukset ja liidit"
+  },
   "Callbacks": {
     "title": "Yhteydenottopyynnöt",
     "subtitle": "Puhelu-widgetistä jätetyt viestit, jaettu round-robinilla tiimille",
@@ -657,6 +664,17 @@
     "backupDemoNote": "Ei tallennettu — vaatii tietokannan (DATABASE_URL + npm run db:push).",
     "backupTwilioOn": "Soitonsiirto varanumeroon on käytössä (Twilio).",
     "backupTwilioTodo": "TODO: oikea soitonsiirto varanumeroon vaatii TWILIO_ACCOUNT_SID:n .env-tiedostossa. Ilman sitä siirto on simuloitu (arayüzde näytetään).",
+    "notifyTitle": "Ajanvarausilmoitukset",
+    "notifySub": "Kun tekoäly (puhelu, WhatsApp, verkkosivun chat) luo uuden ajanvarauksen, ilmoitus lähetetään tähän.",
+    "notifyEmailLabel": "Ilmoitussähköposti",
+    "notifyPhoneLabel": "Ilmoituspuhelin (SMS, valinnainen)",
+    "notifySave": "Tallenna",
+    "notifySaved": "Tallennettu.",
+    "notifyDemoNote": "Ei tallennettu — vaatii tietokannan (DATABASE_URL + npm run db:push).",
+    "notifyEmailOn": "Sähköposti-ilmoitukset ovat aktiiviset (Resend).",
+    "notifyEmailTodo": "E-posta bildirimleri aktif değil — lisää RESEND_API_KEY .env-tiedostoon. Kunnes se on lisätty, ilmoitukset vain kirjataan lokiin (mock).",
+    "notifySmsOn": "SMS-ilmoitukset ovat aktiiviset (Twilio).",
+    "notifySmsTodo": "SMS-ilmoitukset vaativat TWILIO_ACCOUNT_SID:n, -tokenin ja -numeron .env-tiedostossa. Ilman niitä SMS ohitetaan hiljaa.",
     "teamRoutingNote": "Uudet yhteydenottopyynnöt jaetaan tälle tiimille round-robin -periaatteella (näkyy Yhteydenottopyynnöt-välilehdellä).",
     "tabGeneral": "Yleiset",
     "tabUsage": "Käyttö",

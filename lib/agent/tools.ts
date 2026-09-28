@@ -1,12 +1,21 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { createCalendarEvent } from "@/lib/integrations/google-calendar";
 import { withDb } from "@/lib/db";
+import { clinic as MOCK_CLINIC } from "@/lib/mock/data";
+import { sendAppointmentEmail } from "@/lib/notify/email";
+import { sendAppointmentSms } from "@/lib/notify/sms";
+import { formatFiDate } from "@/lib/format";
 
 /**
  * Görev 2 + 6 — agentin työkalut.
  * "create_appointment" kutsuu OIKEAA Google Calendar -integraatiota
  * (lib/integrations/google-calendar.ts). Ilman avaimia se palauttaa
  * demo-tapahtuman eikä kaada.
+ *
+ * Randevu bildirim sistemi (GÖREV A/D) — tämä on AINOA paikka, jossa
+ * ajanvaraus syntyy riippumatta kanavasta (ääni, WhatsApp, web-chat,
+ * dashboardin testichat kutsuvat kaikki lib/agent/claude.ts:n runAgent()-
+ * funktiota, joka ajaa tämän työkalun). Ilmoitukset lähetetään täältä.
  */
 export const AGENT_TOOLS: Anthropic.Tool[] = [
   {
@@ -69,11 +78,15 @@ async function createAppointment(input: AppointmentInput) {
     attendeeEmail: isEmail ? input.yhteystieto : undefined,
   });
 
-  // 2) Paikallinen kopio tietokantaan (jos DB käytettävissä)
-  await withDb(
+  // 2) Paikallinen kopio tietokantaan (jos DB käytettävissä) + kenelle ilmoitetaan.
+  // Klinikka haetaan/luodaan kerran ja käytetään sekä tallennukseen että
+  // ilmoituskohteiden ratkaisuun (yksi DB-kierros).
+  const notifyTargets = await withDb(
     async (db) => {
-      const klinik = await db.klinik.findFirst();
-      if (!klinik) return;
+      let klinik = await db.klinik.findFirst();
+      klinik ??= await db.klinik.create({
+        data: { ad: MOCK_CLINIC.ad, email: MOCK_CLINIC.email },
+      });
       await db.appointment.create({
         data: {
           klinikId: klinik.id,
@@ -83,12 +96,40 @@ async function createAppointment(input: AppointmentInput) {
           yhteystieto: input.yhteystieto ?? null,
           calendarEventId: event.mode === "google" ? event.id : null,
           lahde: "agent",
+          calendarSyncStatus: "not_configured", // GÖREV E — placeholder Task 6:ta varten
         },
       });
+      return {
+        email: klinik.notificationEmail || klinik.email,
+        phone: klinik.notificationPhone,
+      };
     },
-    undefined,
+    // Ei DB:tä käytettävissä: ilmoitus lähtee silti demo-klinikan osoitteeseen,
+    // jotta GÖREV A ("mutlaka çalışsın") toimii myös ilman tietokantaa.
+    { email: MOCK_CLINIC.email as string | null, phone: null as string | null },
     "create_appointment",
   );
+
+  // 3) Randevu bildirim sistemi — sähköposti (aina yritetään) + SMS (jos Twilio kytketty).
+  const paivaFmt = formatFiDate(input.paiva);
+  if (notifyTargets.email) {
+    await sendAppointmentEmail({
+      to: notifyTargets.email,
+      potilaanNimi: input.potilaanNimi,
+      palvelu: input.palvelu,
+      paiva: paivaFmt,
+      kellonaika: input.kellonaika,
+      yhteystieto: input.yhteystieto,
+    });
+  }
+  if (notifyTargets.phone) {
+    await sendAppointmentSms({
+      to: notifyTargets.phone,
+      potilaanNimi: input.potilaanNimi,
+      paiva: paivaFmt,
+      kellonaika: input.kellonaika,
+    });
+  }
 
   console.log("[tool:create_appointment]", { ...input, event });
 
