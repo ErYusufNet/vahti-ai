@@ -32,31 +32,34 @@ model Klinik {
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
-  kullanicilar     Kullanici[]
-  leadler          Lead[]
-  tietopankki      KnowledgeEntry[]
-  ajanvaraukset    Appointment[]
-  callbackPyynnot  CallbackRequest[]
-  kullanimLoglar   UsageLog[]
-  jonotuslista     Waitlist[]
-  aukioloajat      BusinessHours[]
+  kullanicilar    Kullanici[]
+  leadler         Lead[]
+  tietopankki     KnowledgeEntry[]
+  ajanvaraukset   Appointment[]
+  callbackPyynnot CallbackRequest[]
+  kullanimLoglar  UsageLog[]
+  jonotuslista    Waitlist[]
+  aukioloajat     BusinessHours[]
+  auditLogs       AuditLog[]
 }
 
 /// GÖREV A — selaimen puhelu-widgetistä jätetty yhteydenottopyyntö.
 model CallbackRequest {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   klinikId       String
   nimi           String
   email          String?
   puhelin        String?
   aihe           String? // aihe/otsikko
   viesti         String
-  tapa           String   @default("teksti") // teksti | aani
-  lahde          String   @default("widget") // widget | call-link
-  tila           String   @default("uusi") // uusi | kasitelty
+  tapa           String    @default("teksti") // teksti | aani
+  lahde          String    @default("widget") // widget | call-link
+  tila           String    @default("uusi") // uusi | kasitelty
   assignedToId   String? // GÖREV E — round-robin -vastuuhenkilö
   assignedToNimi String? // denormalisoitu nimi näyttöä varten
-  createdAt      DateTime @default(now())
+  // Tietojen säilytys (lib/retention.ts): asetetaan, kun henkilötiedot on anonymisoitu.
+  anonymizedAt   DateTime?
+  createdAt      DateTime  @default(now())
 
   klinik Klinik @relation(fields: [klinikId], references: [id], onDelete: Cascade)
 
@@ -69,7 +72,9 @@ model Kullanici {
   klinikId     String?
   ad           String
   email        String   @unique
-  rol          String   @default("uye")
+  // Rooli: "admin" (klinikan pääkäyttäjä) | "staff" (henkilökunta). Vanhat arvot
+  // "omistaja" → admin ja "uye" → staff tulkitaan lib/authz.ts:ssä (normalizeRole).
+  rol          String   @default("staff")
   passwordHash String? // bcrypt-tiiviste (Credentials-kirjautuminen)
   createdAt    DateTime @default(now())
 
@@ -91,11 +96,13 @@ model Lead {
   puhelin         String?
   email           String?
   sonYhteysAika   DateTime? // viimeisin kontakti
+  // Tietojen säilytys (lib/retention.ts): asetetaan, kun henkilötiedot on anonymisoitu.
+  anonymizedAt    DateTime?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
-  klinik       Klinik        @relation(fields: [klinikId], references: [id], onDelete: Cascade)
-  konusmalar   Konusma[]
+  klinik        Klinik        @relation(fields: [klinikId], references: [id], onDelete: Cascade)
+  konusmalar    Konusma[]
   ajanvaraukset Appointment[]
 
   @@index([klinikId])
@@ -104,12 +111,14 @@ model Lead {
 
 /// Keskustelu yhden kanavan kautta; viestit talletetaan JSON-listana.
 model Konusma {
-  id        String   @id @default(cuid())
-  leadId    String
-  kanal     String
-  mesajlar  Json     @default("[]")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt @default(now())
+  id           String    @id @default(cuid())
+  leadId       String
+  kanal        String
+  mesajlar     Json      @default("[]")
+  // Tietojen säilytys (lib/retention.ts): asetetaan, kun henkilötiedot on anonymisoitu.
+  anonymizedAt DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @default(now()) @updatedAt
 
   lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
 
@@ -120,16 +129,16 @@ model Konusma {
 /// `embedding` on Unsupported-tyyppi: sitä käsitellään raakakyselyillä
 /// ($queryRaw / $executeRaw), ei Prisma Clientin kautta.
 model KnowledgeEntry {
-  id        String   @id @default(cuid())
+  id        String                       @id @default(cuid())
   klinikId  String
   palvelu   String
   kategoria String
-  hinta     String   @default("")
-  kesto     String   @default("")
+  hinta     String                       @default("")
+  kesto     String                       @default("")
   tiedot    String
   embedding Unsupported("vector(1536)")?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime                     @default(now())
+  updatedAt DateTime                     @updatedAt
 
   klinik Klinik @relation(fields: [klinikId], references: [id], onDelete: Cascade)
 
@@ -138,28 +147,30 @@ model KnowledgeEntry {
 
 /// Görev 6 — paikallinen kopio Google Calendar -varauksesta.
 model Appointment {
-  id                 String   @id @default(cuid())
+  id                 String    @id @default(cuid())
   klinikId           String
   leadId             String?
   potilaanNimi       String
   palvelu            String
   alkaa              DateTime
-  kestoMin           Int      @default(30) // käynnin pituus — vapaiden aikojen laskentaan
+  kestoMin           Int       @default(30) // käynnin pituus — vapaiden aikojen laskentaan
   puhelin            String? // potilaan puhelin (agentin create_appointment)
   yhteystieto        String?
   calendarEventId    String? // Google Calendar -tapahtuman id (jos luotu)
-  lahde              String   @default("agent") // agent | manual | voice | whatsapp
-  muistutettu        Boolean  @default(false)
+  lahde              String    @default("agent") // agent | manual | voice | whatsapp
+  muistutettu        Boolean   @default(false)
   // Task 6 placeholder (Görev E, randevu bildirim sistemi): pending | synced | not_configured.
   // Pysyy "not_configured"-tilassa kunnes Google Calendar OAuth on oikeasti kytketty.
-  calendarSyncStatus String   @default("not_configured")
+  calendarSyncStatus String    @default("not_configured")
   // Tila: odottaa (bekliyor) | varattu (onaylı) | peruttu (iptal)
   //   + GÖREV D: taytetty_jonosta (peruttu aika, jonka tilalle jonosta täytettiin
   //   uusi potilas) | jonosta (jonosta täytetty uusi varaus).
   // Aikaa varaavat: odottaa, varattu, jonosta (ks. lib/schedule/availability.ts).
-  tila               String   @default("varattu")
+  tila               String    @default("varattu")
   korvattuAjallaId   String? // taytetty_jonosta → jonosta tehdyn uuden varauksen id
-  createdAt          DateTime @default(now())
+  // Tietojen säilytys (lib/retention.ts): asetetaan, kun henkilötiedot on anonymisoitu.
+  anonymizedAt       DateTime?
+  createdAt          DateTime  @default(now())
 
   klinik Klinik @relation(fields: [klinikId], references: [id], onDelete: Cascade)
   lead   Lead?  @relation(fields: [leadId], references: [id], onDelete: SetNull)
@@ -201,16 +212,18 @@ model WorkflowRun {
 /// Kun aika perutaan, Ajanhallinta-avustaja tarjoaa vapautuneen ajan
 /// ensimmäiselle sopivalle jonottajalle (lib/waitlist.ts).
 model Waitlist {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
   klinikId      String
   potilaanNimi  String
   palvelu       String // haluttu hoito; "*" = mikä tahansa vapautuva aika käy
   yhteystieto   String?
   toive         String? // vapaamuotoinen aikatoive, esim. "aamupäivät"
-  prioriteetti  Int      @default(0) // suurempi = ensin
-  tila          String   @default("odottaa") // odottaa | varattu
+  prioriteetti  Int       @default(0) // suurempi = ensin
+  tila          String    @default("odottaa") // odottaa | varattu
   appointmentId String? // täytetty aika (kun tila = varattu)
-  createdAt     DateTime @default(now())
+  // Tietojen säilytys (lib/retention.ts): asetetaan, kun henkilötiedot on anonymisoitu.
+  anonymizedAt  DateTime?
+  createdAt     DateTime  @default(now())
 
   klinik Klinik @relation(fields: [klinikId], references: [id], onDelete: Cascade)
 
@@ -230,4 +243,24 @@ model BusinessHours {
   klinik Klinik @relation(fields: [klinikId], references: [id], onDelete: Cascade)
 
   @@unique([klinikId, viikonpaiva])
+}
+
+/// Tarkastusloki (audit log): kuka teki mitä ja mihin potilastietoon, milloin.
+/// Kirjataan toistaiseksi kriittiset toimet (ks. lib/audit.ts AuditAction).
+/// Ei viiteavainta käyttäjään: rivi säilyy, vaikka käyttäjä poistettaisiin.
+model AuditLog {
+  id        String   @id @default(cuid())
+  klinikId  String? // null = järjestelmätason tapahtuma (esim. säilytysajo kaikille)
+  userId    String? // null = järjestelmä / julkinen agentti
+  userEmail String?
+  action    String // esim. "appointment.create", "appointment.cancel", "patient.view"
+  entity    String // "appointment" | "lead" | "callback" | "system" ...
+  entityId  String?
+  detail    Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  klinik Klinik? @relation(fields: [klinikId], references: [id], onDelete: SetNull)
+
+  @@index([klinikId, createdAt])
+  @@index([entity, entityId])
 }

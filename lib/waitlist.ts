@@ -13,6 +13,7 @@ import {
 } from "@/lib/waitlist-match";
 import { listMockBookings } from "@/lib/schedule/mock-store";
 import { addDays, helsinkiToUtc, todayInHelsinki } from "@/lib/schedule/time";
+import { currentKlinikId } from "@/lib/authz";
 
 const DAY = 24 * 3600_000;
 
@@ -64,8 +65,9 @@ export async function getCalendarData(): Promise<CalendarData> {
   if (await isDbAvailable()) {
     const data = await withDb<CalendarData | null>(
       async (db) => {
-        const klinik = await db.klinik.findFirst();
-        if (!klinik) return null;
+        const klinikId = await currentKlinikId();
+        if (!klinikId) return null;
+        const klinik = { id: klinikId };
         const [appts, wl] = await Promise.all([
           db.appointment.findMany({
             where: { klinikId: klinik.id, alkaa: { gte: new Date(Date.now() - DAY) } },
@@ -73,7 +75,7 @@ export async function getCalendarData(): Promise<CalendarData> {
             take: 100,
           }),
           db.waitlist.findMany({
-            where: { klinikId: klinik.id },
+            where: { klinikId: klinik.id, anonymizedAt: null },
             orderBy: [{ prioriteetti: "desc" }, { createdAt: "asc" }],
             take: 100,
           }),
@@ -113,12 +115,16 @@ export async function getCalendarData(): Promise<CalendarData> {
  * transaktiossa, jotta sama jonottaja ei voi saada kahta aikaa.
  * Palauttaa null, jos aikaa ei löydy tai se on jo peruttu.
  */
-export async function cancelAndFillFromWaitlist(appointmentId: string): Promise<FillResult | null> {
+export async function cancelAndFillFromWaitlist(
+  appointmentId: string,
+  klinikId: string,
+): Promise<FillResult | null> {
   return withDb<FillResult | null>(
     (db) =>
       db.$transaction(async (tx) => {
         const appt = await tx.appointment.findUnique({ where: { id: appointmentId } });
-        if (!appt || (appt.tila !== "varattu" && appt.tila !== "jonosta")) return null;
+        // Toisen klinikan aika käsitellään kuin sitä ei olisi (ei paljasteta olemassaoloa).
+        if (!appt || appt.klinikId !== klinikId || (appt.tila !== "varattu" && appt.tila !== "jonosta")) return null;
 
         const waiting = await tx.waitlist.findMany({
           where: { klinikId: appt.klinikId, tila: "odottaa" },

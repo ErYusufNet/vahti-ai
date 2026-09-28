@@ -45,7 +45,8 @@ const speedToLeadReason = (id: string) =>
 
 export async function runWorkflow(
   id: string,
-  opts: { dryRun?: boolean } = {},
+  /** klinikId: rajaa ajon yhteen klinikkaan (käsiajo dashboardista). Ilman = kaikki (cron). */
+  opts: { dryRun?: boolean; klinikId?: string } = {},
 ): Promise<WorkflowRunResult> {
   const def = getWorkflowDef(id);
   if (!def) {
@@ -66,6 +67,7 @@ export async function runWorkflow(
     return simulateWithMock(def.id, def.nimi);
   }
 
+  const tenant = opts.klinikId ? { klinikId: opts.klinikId } : {};
   const now = Date.now();
   const matched: WorkflowRunResult["matched"] = [];
   let sent = 0;
@@ -73,7 +75,7 @@ export async function runWorkflow(
   if (def.id === "ensikontaktisoitto") {
     // Vain loki: uudet liidit viimeisen vuorokauden ajalta, ei oikeaa puhelua.
     const rows = await prisma.lead.findMany({
-      where: { pipelineAsamasi: "uusi", createdAt: { gte: new Date(now - ONE_DAY) } },
+      where: { ...tenant, pipelineAsamasi: "uusi", createdAt: { gte: new Date(now - ONE_DAY) } },
       orderBy: { createdAt: "desc" },
       take: 100,
     });
@@ -83,6 +85,7 @@ export async function runWorkflow(
   } else if (def.id === "kuuma-seuranta") {
     const rows = await prisma.lead.findMany({
       where: {
+        ...tenant,
         pipelineAsamasi: { in: ["kuuma", "arviointi"] },
         OR: [
           { sonYhteysAika: null },
@@ -110,6 +113,7 @@ export async function runWorkflow(
   } else if (def.id === "ajanvaraus-muistutus") {
     const rows = await prisma.appointment.findMany({
       where: {
+        ...tenant,
         muistutettu: false,
         alkaa: { gte: new Date(now), lte: new Date(now + 24 * 3600_000) },
       },
@@ -145,6 +149,7 @@ export async function runWorkflow(
   } else if (def.id === "reaktivointi") {
     const rows = await prisma.lead.findMany({
       where: {
+        ...tenant,
         pipelineAsamasi: { not: "ajanvaraus" },
         sonYhteysAika: { lt: new Date(now - SIXTY_DAYS) },
       },

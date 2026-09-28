@@ -1853,3 +1853,47 @@
 .mkt-demochat__disclosure button:hover {
   background: #dbeafe;
 }
+
+/* Tietoturvasivu: toteutuksen tila -merkinnät (käytössä / käyttöönotossa / suunnitteilla). */
+.mkt-status {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  margin-bottom: 0.5rem;
+  border: 1px solid transparent;
+}
+.mkt-status--live {
+  color: #047857;
+  background: #d1fae5;
+  border-color: #a7f3d0;
+}
+.mkt-status--rollout {
+  color: #1d4ed8;
+  background: #dbeafe;
+  border-color: #bfdbfe;
+}
+.mkt-status--planned,
+.mkt-status--progress {
+  color: #92400e;
+  background: #fef3c7;
+  border-color: #fde68a;
+}
+.mkt-subproc__dpa {
+  font-size: 0.85rem;
+}
+.mkt-subproc__dpa .mkt-status {
+  margin: 0 0 0 0.3rem;
+  vertical-align: middle;
+}
+.mkt-security-note {
+  margin-top: 2rem;
+  max-width: 760px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.mkt-security-note a {
+  color: var(--accent);
+  font-weight: 600;
+}

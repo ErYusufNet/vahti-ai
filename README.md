@@ -159,6 +159,12 @@ Kun `.env` on täytetty, tarkista: `curl localhost:3000/api/integrations`.
 | Automaatiot (8) | `runner` simuloi mock-datalla, `sent: 0`, `backend: "mock"`. Cron on silti ajastettu. |
 | Twilio/Deepgram/ElevenLabs (9) | Webhookit palauttavat validia TwiML:ää. Ilman Deepgramia → Twilio-STT; ilman ElevenLabsia → Twilio-`<Say>`. Puhelua ei voi vastaanottaa ilman Twilio-numeroa + julkista URLia. |
 
+## Tuotantoon vienti
+
+Ennen tuotantoa: katso [DEPLOYMENT.md](DEPLOYMENT.md) — EU-palvelinalue
+(Frankfurt / Tukholma), `sslmode=require`, alihankkijoiden DPA:t ja tietojen
+säilytysajon käyttöönotto.
+
 ## Skriptit
 
 | Skripti | Kuvaus |

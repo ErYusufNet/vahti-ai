@@ -5,6 +5,7 @@
  */
 import { withDb, isDbAvailable } from "@/lib/db";
 import { clinic as MOCK_CLINIC } from "@/lib/mock/data";
+import { currentKlinikId } from "@/lib/authz";
 
 export type NotificationSettings = {
   notificationEmail: string | null;
@@ -17,7 +18,8 @@ export async function getNotificationSettings(): Promise<NotificationSettings> {
   if (await isDbAvailable()) {
     const row = await withDb(
       async (db) => {
-        const k = await db.klinik.findFirst();
+        const id = await currentKlinikId();
+        const k = id ? await db.klinik.findUnique({ where: { id } }) : null;
         if (!k) return null;
         return {
           notificationEmail: k.notificationEmail,
@@ -37,18 +39,18 @@ export async function getNotificationSettings(): Promise<NotificationSettings> {
   };
 }
 
-export async function saveNotificationSettings(input: {
-  notificationEmail: string | null;
-  notificationPhone: string | null;
-}): Promise<{ ok: boolean; backend: "db" | "mock" }> {
+/** Tallentaa annetun klinikan asetukset (klinikId tulee kirjautuneelta käyttäjältä, ks. lib/authz.ts). */
+export async function saveNotificationSettings(
+  klinikId: string,
+  input: {
+    notificationEmail: string | null;
+    notificationPhone: string | null;
+  },
+): Promise<{ ok: boolean; backend: "db" | "mock" }> {
   return withDb<{ ok: boolean; backend: "db" | "mock" }>(
     async (db) => {
-      let k = await db.klinik.findFirst();
-      k ??= await db.klinik.create({
-        data: { ad: MOCK_CLINIC.ad, email: MOCK_CLINIC.email },
-      });
       await db.klinik.update({
-        where: { id: k.id },
+        where: { id: klinikId },
         data: {
           notificationEmail: input.notificationEmail,
           notificationPhone: input.notificationPhone,

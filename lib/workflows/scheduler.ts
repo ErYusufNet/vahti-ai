@@ -5,6 +5,12 @@
 import cron, { type ScheduledTask } from "node-cron";
 import { WORKFLOW_DEFS } from "./definitions";
 import { runWorkflow } from "./runner";
+import { env } from "../env";
+import { runRetention } from "../retention";
+import { writeAudit } from "../audit";
+
+/** Säilytysajo joka yö klo 3.30 (Helsinki), kun ENABLE_RETENTION_CRON=true. */
+const RETENTION_CRON = "30 3 * * *";
 
 let started = false;
 const tasks: ScheduledTask[] = [];
@@ -38,6 +44,28 @@ export function startScheduler(): void {
     );
     tasks.push(task);
     console.log(`[cron] aikataulutettu "${def.nimi}" (${def.cron}).`);
+  }
+
+  // Tietojen säilytys: EI oletuksena päällä — vain jos ENABLE_RETENTION_CRON=true (tuotanto).
+  if (env.retentionCronEnabled()) {
+    tasks.push(
+      cron.schedule(
+        RETENTION_CRON,
+        async () => {
+          try {
+            const res = await runRetention({ dryRun: false });
+            await writeAudit({ action: "retention.run", entity: "system", klinikId: null, userId: null, userEmail: "cron", detail: res });
+            console.log(`[cron] säilytysajo (${res.mode}, ${res.months} kk):`, res.counts);
+          } catch (err) {
+            console.error("[cron] säilytysajo epäonnistui:", err);
+          }
+        },
+        { timezone: "Europe/Helsinki" },
+      ),
+    );
+    console.log(`[cron] säilytysajo aikataulutettu (${RETENTION_CRON}).`);
+  } else {
+    console.log("[cron] säilytysajo ei käytössä (ENABLE_RETENTION_CRON != true).");
   }
 }
 

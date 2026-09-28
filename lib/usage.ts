@@ -13,6 +13,7 @@
 import { withDb, isDbAvailable } from "@/lib/db";
 import { clinic as MOCK_CLINIC } from "@/lib/mock/data";
 import { PLAN_LIMITS, type PlanId } from "@/lib/pricing";
+import { currentKlinikId, currentOrSeedKlinikId } from "@/lib/authz";
 
 export type UsageType = "ses" | "whatsapp" | "chat";
 
@@ -35,11 +36,8 @@ export async function logUsage(tip: UsageType, miktar: number): Promise<void> {
   if (!(miktar > 0)) return;
   await withDb(
     async (db) => {
-      let klinik = await db.klinik.findFirst();
-      klinik ??= await db.klinik.create({
-        data: { ad: MOCK_CLINIC.ad, email: MOCK_CLINIC.email },
-      });
-      await db.usageLog.create({ data: { klinikId: klinik.id, tip, miktar } });
+      const klinikId = await currentOrSeedKlinikId();
+      if (klinikId) await db.usageLog.create({ data: { klinikId, tip, miktar } });
     },
     undefined,
     "logUsage",
@@ -85,7 +83,8 @@ export async function getMonthlyUsage(): Promise<MonthlyUsage> {
   if (await isDbAvailable()) {
     const fromDb = await withDb(
       async (db) => {
-        const klinik = await db.klinik.findFirst();
+        const id = await currentKlinikId();
+        const klinik = id ? await db.klinik.findUnique({ where: { id } }) : null;
         if (!klinik) return null;
         const rows = await db.usageLog.groupBy({
           by: ["tip"],

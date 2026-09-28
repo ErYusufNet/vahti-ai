@@ -68,6 +68,23 @@ export const env = {
 
   // Tietokanta
   databaseUrl: () => get("DATABASE_URL"),
+
+  // Tietojen säilytys (lib/retention.ts)
+  dataRetentionMonths: () => {
+    const n = Number(get("DATA_RETENTION_MONTHS"));
+    return Number.isInteger(n) && n > 0 ? n : 24;
+  },
+  /**
+   * "anonymize" (OLETUS) = nimi/yhteystiedot/viestit korvataan, rivi jää (tilastot ja
+   * ajanvaraushistorian määrät säilyvät, ja virheen voi vielä huomata ennen kuin mitään
+   * on peruuttamattomasti poistettu). "delete" = rivit poistetaan kokonaan.
+   */
+  dataRetentionMode: (): "anonymize" | "delete" =>
+    get("DATA_RETENTION_MODE") === "delete" ? "delete" : "anonymize",
+  /** Automaattinen säilytysajo node-cronilla — OLETUKSENA POIS; päälle vasta tuotannossa. */
+  retentionCronEnabled: () => get("ENABLE_RETENTION_CRON") === "true",
+  /** Ulkoisen ajastimen (esim. Vercel Cron) Bearer-token /api/admin/retention-reittiin. */
+  cronSecret: () => get("CRON_SECRET"),
 };
 
 export type IntegrationName =

@@ -1,6 +1,7 @@
 import { getTranslations, getLocale } from "next-intl/server";
 import { listCallbackRequests } from "@/lib/callbacks";
 import { timeAgo } from "@/lib/format";
+import { writeAudit } from "@/lib/audit";
 
 /**
  * GÖREV A + E — /dashboard/callbacks
@@ -11,6 +12,14 @@ export default async function CallbacksPage() {
   const t = await getTranslations("Callbacks");
   const locale = await getLocale();
   const { rows, backend } = await listCallbackRequests();
+  if (backend === "db") {
+    // Tarkastusloki: nimet ja yhteystiedot näytetään → kirjataan, kuka katsoi mitkä rivit.
+    await writeAudit({
+      action: "patient.view",
+      entity: "callback",
+      detail: { page: "callbacks", ids: rows.map((r) => r.id) },
+    });
+  }
 
   return (
     <div>

@@ -68,7 +68,7 @@ export async function POST(req: Request) {
         klinikId: klinik.id,
         ad: name,
         email,
-        rol: "omistaja",
+        rol: "admin", // klinikan perustaja = pääkäyttäjä
         passwordHash,
       },
     });

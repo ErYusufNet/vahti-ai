@@ -10,7 +10,7 @@
  * tarkistamatta.
  */
 import { withDb, isDbAvailable } from "@/lib/db";
-import { clinic as MOCK_CLINIC } from "@/lib/mock/data";
+import { currentKlinikId, currentOrSeedKlinikId } from "@/lib/authz";
 import {
   addDays,
   fromMinutes,
@@ -49,8 +49,9 @@ async function backend(): Promise<Backend> {
   return (await isDbAvailable()) ? "db" : "mock";
 }
 
+/** Kirjautuneen käyttäjän klinikka; julkiselle agentille (ei istuntoa) oletusklinikka, ks. lib/authz.ts. */
 async function getKlinikId(): Promise<string | null> {
-  return withDb(async (db) => (await db.klinik.findFirst({ select: { id: true } }))?.id ?? null, null, "klinikId");
+  return withDb(() => currentKlinikId(), null, "klinikId");
 }
 
 async function getHours(date: string, be: Backend): Promise<Hours> {
@@ -78,11 +79,14 @@ async function getBusy(date: string, be: Backend): Promise<Interval[]> {
     const from = helsinkiToUtc(date, "00:00");
     const to = helsinkiToUtc(addDays(date, 1), "00:00");
     const rows = await withDb(
-      (db) =>
-        db.appointment.findMany({
-          where: { alkaa: { gte: from, lt: to }, tila: { in: BLOCKING_STATUSES } },
+      async (db) => {
+        const klinikId = await getKlinikId();
+        if (!klinikId) return [];
+        return db.appointment.findMany({
+          where: { klinikId, alkaa: { gte: from, lt: to }, tila: { in: BLOCKING_STATUSES } },
           select: { alkaa: true, kestoMin: true },
-        }),
+        });
+      },
       [],
       "busySlots",
     );
@@ -271,8 +275,12 @@ export async function bookAppointment(input: BookingInput, now = new Date()): Pr
     (db) =>
       db.$transaction(async (tx) => {
         // Uudelleentarkistus transaktion sisällä: ei päällekkäisiä varauksia.
+        // Klinikka ennen päällekkäisyystarkistusta: vain saman klinikan varaukset estävät ajan.
+        const klinikId = await currentOrSeedKlinikId();
+        if (!klinikId) return null;
         const overlapping = await tx.appointment.findMany({
           where: {
+            klinikId,
             tila: { in: BLOCKING_STATUSES },
             alkaa: { lt: loppuu, gte: new Date(alkaa.getTime() - 240 * 60_000) },
           },
@@ -280,14 +288,9 @@ export async function bookAppointment(input: BookingInput, now = new Date()): Pr
         });
         if (overlapping.some((a) => a.alkaa.getTime() + a.kestoMin * 60_000 > alkaa.getTime())) return null;
 
-        let klinik = await tx.klinik.findFirst({ select: { id: true } });
-        klinik ??= await tx.klinik.create({
-          data: { ad: MOCK_CLINIC.ad, email: MOCK_CLINIC.email },
-          select: { id: true },
-        });
         return tx.appointment.create({
           data: {
-            klinikId: klinik.id,
+            klinikId,
             potilaanNimi: patientName,
             palvelu: serviceType,
             puhelin: phone,

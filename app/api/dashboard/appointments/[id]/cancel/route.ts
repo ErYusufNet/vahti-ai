@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
+import { requireUser } from "@/lib/authz";
+import { writeAudit } from "@/lib/audit";
 import { isDbAvailable } from "@/lib/db";
 import { cancelAndFillFromWaitlist } from "@/lib/waitlist";
 
@@ -13,21 +14,28 @@ export async function POST(
   _req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const session = await auth();
-  if (!session?.user) {
-    return NextResponse.json({ error: "auth" }, { status: 401 });
-  }
+  const { ctx, error } = await requireUser();
+  if (error) return error;
   if (!(await isDbAvailable())) {
     return NextResponse.json({ backend: "mock" });
   }
 
   const { id } = await params;
-  const result = await cancelAndFillFromWaitlist(id);
+  const result = await cancelAndFillFromWaitlist(id, ctx.klinikId!);
   if (!result) {
     return NextResponse.json(
       { error: "Aikaa ei löytynyt tai se on jo peruttu" },
       { status: 404 },
     );
   }
+  await writeAudit({
+    action: "appointment.cancel",
+    entity: "appointment",
+    entityId: id,
+    klinikId: ctx.klinikId,
+    userId: ctx.userId,
+    userEmail: ctx.email,
+    detail: result,
+  });
   return NextResponse.json({ backend: "db", ...result });
 }

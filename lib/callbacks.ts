@@ -5,6 +5,7 @@
  */
 import { withDb, isDbAvailable } from "@/lib/db";
 import { prisma } from "@/lib/prisma";
+import { currentKlinikId } from "@/lib/authz";
 import { clinic as MOCK_CLINIC, users as MOCK_USERS } from "@/lib/mock/data";
 import { memAdd, memCount, memList, type CallbackRow } from "./callbacks-store";
 
@@ -114,7 +115,11 @@ export async function listCallbackRequests(): Promise<{
   if (await isDbAvailable()) {
     const rows = await withDb<CallbackRow[]>(
       async (db) => {
+        // Aiemmin ilman klinikkasuodatusta → näkyi kaikkien klinikoiden pyynnöt.
+        const klinikId = await currentKlinikId();
+        if (!klinikId) return [];
         const list = await db.callbackRequest.findMany({
+          where: { klinikId },
           orderBy: { createdAt: "desc" },
           take: 100,
         });
@@ -148,9 +153,12 @@ export async function getBackupNumber(slug?: string): Promise<string | null> {
   if (await isDbAvailable()) {
     return withDb(
       async (db) => {
+        const id = slug ? null : await currentKlinikId();
         const k = slug
           ? await db.klinik.findUnique({ where: { slug } })
-          : await db.klinik.findFirst();
+          : id
+            ? await db.klinik.findUnique({ where: { id } })
+            : null;
         return k?.varayhteysNumero ?? null;
       },
       MOCK_CLINIC.varayhteysNumero,

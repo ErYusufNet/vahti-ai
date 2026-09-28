@@ -1,9 +1,11 @@
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { securityPath } from "./security-path";
 
 /** Jaettu markkinointisivujen footer. */
 export async function Footer() {
   const t = await getTranslations("Landing.footer");
+  const locale = await getLocale();
 
   return (
     <footer className="mkt-footer" id="contact">
@@ -66,7 +68,7 @@ export async function Footer() {
                 <Link href="/privacy">{t("linkGdpr")}</Link>
               </li>
               <li>
-                <Link href="/security">{t("linkSecurity")}</Link>
+                <Link href={securityPath(locale)}>{t("linkSecurity")}</Link>
               </li>
             </ul>
           </div>

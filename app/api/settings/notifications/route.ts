@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
+import { requireUser } from "@/lib/authz";
 import { saveNotificationSettings } from "@/lib/clinic-settings";
 
 /**
@@ -7,10 +7,9 @@ import { saveNotificationSettings } from "@/lib/clinic-settings";
  * Tallentaa klinikan ilmoitussähköpostin ja -puhelinnumeron.
  */
 export async function POST(req: Request) {
-  const session = await auth();
-  if (!session?.user) {
-    return NextResponse.json({ ok: false, error: "auth" }, { status: 401 });
-  }
+  const { ctx, error } = await requireUser({ role: "admin" });
+  if (error) return error;
+  if (!ctx.klinikId) return NextResponse.json({ ok: false, backend: "mock" });
 
   const body = (await req.json().catch(() => ({}))) as {
     email?: unknown;
@@ -19,7 +18,7 @@ export async function POST(req: Request) {
   const email = String(body.email ?? "").trim() || null;
   const phone = String(body.phone ?? "").trim() || null;
 
-  const res = await saveNotificationSettings({
+  const res = await saveNotificationSettings(ctx.klinikId, {
     notificationEmail: email,
     notificationPhone: phone,
   });

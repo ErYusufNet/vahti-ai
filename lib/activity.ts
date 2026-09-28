@@ -12,6 +12,7 @@
 import { withDb, isDbAvailable } from "@/lib/db";
 import { activity as MOCK_ACTIVITY } from "@/lib/mock/data";
 import { formatFiDateTime } from "@/lib/format";
+import { currentKlinikId } from "@/lib/authz";
 
 export type ActivityType = "appointment" | "lead" | "missed_call";
 
@@ -62,8 +63,10 @@ export async function listRecentActivity(opts?: {
   if (await isDbAvailable()) {
     const rows = await withDb<ActivityRow[]>(
       async (db) => {
-        const klinik = await db.klinik.findFirst();
-        if (!klinik) return [];
+        // Vain kirjautuneen käyttäjän oma klinikka (monivuokralaisuus).
+        const klinikId = await currentKlinikId();
+        if (!klinikId) return [];
+        const klinik = { id: klinikId };
 
         const [appointments, leads, callbacks] = await Promise.all([
           wants("appointment")

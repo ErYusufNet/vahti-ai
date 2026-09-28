@@ -4,7 +4,8 @@
  */
 import { withDb, isDbAvailable } from "@/lib/db";
 import { prisma } from "@/lib/prisma";
-import { knowledgeBase as MOCK_KB, clinic as MOCK_CLINIC } from "@/lib/mock/data";
+import { knowledgeBase as MOCK_KB } from "@/lib/mock/data";
+import { currentKlinikId, currentOrSeedKlinikId } from "@/lib/authz";
 import { embed, isEmbeddingConfigured, toVectorLiteral } from "./embeddings";
 
 export type KbRow = {
@@ -17,27 +18,9 @@ export type KbRow = {
   embedded?: boolean;
 };
 
-/** Varmistaa, että klinikka on olemassa; palauttaa sen id:n (tai null ilman DB:tä). */
+/** Käyttäjän klinikka (julkisessa kutsussa demoklinikka, luodaan tarvittaessa); null ilman DB:tä. */
 async function ensureKlinikId(): Promise<string | null> {
-  return withDb(
-    async (db) => {
-      const existing = await db.klinik.findFirst();
-      if (existing) return existing.id;
-      const created = await db.klinik.create({
-        data: {
-          ad: MOCK_CLINIC.ad,
-          email: MOCK_CLINIC.email,
-          telefon: MOCK_CLINIC.telefon,
-          sehir: MOCK_CLINIC.sehir,
-          ulke: MOCK_CLINIC.ulke,
-          sektor: MOCK_CLINIC.sektor,
-        },
-      });
-      return created.id;
-    },
-    null,
-    "ensureKlinik",
-  );
+  return withDb(() => currentOrSeedKlinikId(), null, "ensureKlinik");
 }
 
 /** Listaa tietopankin. `q` = valinnainen tekstisuodatin. */
@@ -53,21 +36,27 @@ export async function listKnowledge(q?: string): Promise<{ rows: KbRow[]; backen
 
   const rows = await withDb<KbRow[]>(
     async (db) => {
+      const klinikId = await currentKlinikId();
+      if (!klinikId) return [];
       const list = await db.knowledgeEntry.findMany({
-        where: q
-          ? {
-              OR: [
-                { palvelu: { contains: q, mode: "insensitive" } },
-                { kategoria: { contains: q, mode: "insensitive" } },
-                { tiedot: { contains: q, mode: "insensitive" } },
-              ],
-            }
-          : undefined,
+        where: {
+          klinikId,
+          ...(q
+            ? {
+                OR: [
+                  { palvelu: { contains: q, mode: "insensitive" } },
+                  { kategoria: { contains: q, mode: "insensitive" } },
+                  { tiedot: { contains: q, mode: "insensitive" } },
+                ],
+              }
+            : {}),
+        },
         orderBy: { createdAt: "asc" },
       });
       // Onko embedding laskettu?
       const withEmb = await db.$queryRawUnsafe<{ id: string }[]>(
-        `SELECT id FROM "KnowledgeEntry" WHERE embedding IS NOT NULL`,
+        `SELECT id FROM "KnowledgeEntry" WHERE "klinikId" = $1 AND embedding IS NOT NULL`,
+        klinikId,
       );
       const embSet = new Set(withEmb.map((r) => r.id));
       return list.map((r) => ({

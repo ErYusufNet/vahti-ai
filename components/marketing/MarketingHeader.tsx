@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { LocaleSwitcher } from "@/components/LocaleSwitcher";
+import { securityPath } from "./security-path";
 
 /** Tumman heron päällä läpinäkyvä header, joka muuttuu kiinteäksi vieritettäessä. */
 export function MarketingHeader() {
   const t = useTranslations("Landing.nav");
+  const locale = useLocale();
   const [solid, setSolid] = useState(false);
 
   useEffect(() => {
@@ -31,7 +33,7 @@ export function MarketingHeader() {
           <Link href="/pricing">{t("pricing")}</Link>
           <Link href="/partners">{t("partners")}</Link>
           <Link href="/demo">{t("demo")}</Link>
-          <Link href="/security">{t("security")}</Link>
+          <Link href={securityPath(locale)}>{t("security")}</Link>
         </nav>
 
         <div className="mkt-header__right">

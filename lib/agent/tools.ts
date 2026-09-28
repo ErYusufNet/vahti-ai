@@ -7,6 +7,8 @@ import { sendAppointmentSms } from "@/lib/notify/sms";
 import { formatFiDate } from "@/lib/format";
 import { bookAppointment, checkAvailability } from "@/lib/schedule/availability";
 import { helsinkiToUtc } from "@/lib/schedule/time";
+import { currentKlinikId } from "@/lib/authz";
+import { writeAudit } from "@/lib/audit";
 
 /**
  * Görev 2 + 6 — agentin työkalut (Claude tool use).
@@ -115,6 +117,15 @@ async function createAppointment(input: CreateInput) {
     durationMin: input.duration_minutes,
   });
   if (!booking.ok) return booking;
+  if (booking.backend === "db") {
+    await writeAudit({
+      action: "appointment.create",
+      entity: "appointment",
+      entityId: booking.appointmentId,
+      klinikId: await currentKlinikId(),
+      detail: { date: booking.date, time: booking.time, palvelu: booking.serviceType, lahde: "agent" },
+    });
+  }
 
   // 2) Oikea (tai demo) Google Calendar -tapahtuma.
   const event = await createCalendarEvent({
@@ -134,7 +145,8 @@ async function createAppointment(input: CreateInput) {
   // 3) Randevu bildirim sistemi — sähköposti (aina yritetään) + SMS (jos Twilio kytketty).
   const notifyTargets = await withDb(
     async (db) => {
-      const klinik = await db.klinik.findFirst();
+      const id = await currentKlinikId();
+      const klinik = id ? await db.klinik.findUnique({ where: { id } }) : null;
       return klinik
         ? { email: klinik.notificationEmail || klinik.email, phone: klinik.notificationPhone }
         : null;

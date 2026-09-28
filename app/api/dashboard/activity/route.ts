@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
+import { requireUser } from "@/lib/authz";
 import { listRecentActivity, type ActivityType } from "@/lib/activity";
 
 const VALID_TYPES: ActivityType[] = ["appointment", "lead", "missed_call"];
@@ -10,10 +10,9 @@ const VALID_TYPES: ActivityType[] = ["appointment", "lead", "missed_call"];
  * Query: ?types=appointment,lead&limit=10
  */
 export async function GET(req: Request) {
-  const session = await auth();
-  if (!session?.user) {
-    return NextResponse.json({ error: "auth" }, { status: 401 });
-  }
+  // Kirjautunut + oma klinikka; listRecentActivity rajaa kyselyn käyttäjän klinikkaan.
+  const { error } = await requireUser();
+  if (error) return error;
 
   const url = new URL(req.url);
   const typesParam = url.searchParams.get("types");
