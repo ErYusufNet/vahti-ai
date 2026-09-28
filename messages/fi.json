@@ -12,6 +12,7 @@
       "pricing": "Hinnoittelu",
       "partners": "Kumppanit",
       "demo": "Demo",
+      "security": "Tietoturva",
       "login": "Kirjaudu",
       "signup": "Aloita",
       "dashboard": "Hallintapaneeliin"
@@ -99,6 +100,7 @@
       "linkPrivacy": "Tietosuoja",
       "linkTerms": "Käyttöehdot",
       "linkGdpr": "GDPR",
+      "linkSecurity": "Tietoturva",
       "rights": "© 2026 Vahti AI. Kaikki oikeudet pidätetään.",
       "demoNote": "Demo — sisältö ja luvut ovat esimerkkejä."
     }
@@ -406,6 +408,36 @@
     "bandTitle": "Kokeile itse ennen kuin päätät.",
     "bandDesc": "Avaa demo-hallintapaneeli ja testaa agenttia — mock-datalla, ilman rekisteröitymistä.",
     "bandCta": "Avaa demo"
+  },
+  "Security": {
+    "eyebrow": "Luottamus & tietoturva",
+    "title": "Tietosi pysyvät Euroopassa.",
+    "subtitle": "Vahti AI on rakennettu GDPR:n ehdoilla alusta asti — data pysyy EU:ssa, sopimukset ovat kunnossa ja ihminen on aina saatavilla.",
+    "badgesTitle": "Tietoturva lyhyesti",
+    "badge1Title": "GDPR-yhteensopiva",
+    "badge1Desc": "Tietosuoja on suunniteltu sisään alusta asti, ei liimattu päälle jälkikäteen.",
+    "badge2Title": "Data säilytetään EU:ssa",
+    "badge2Desc": "Keskustelu- ja ajanvaraustiedot tallennetaan EU-alueen konesaleissa.",
+    "badge3Title": "Tietojenkäsittelysopimus (DPA)",
+    "badge3Desc": "DPA on voimassa Anthropicin, Sonioxin ja Twilion kanssa — jokainen alihankkija sopimuksen piirissä.",
+    "badge4Title": "72 tunnin ilmoitusvelvollisuus",
+    "badge4Desc": "Mahdollisesta tietoturvaloukkauksesta ilmoitetaan sinulle 72 tunnin sisällä, GDPR:n vaatimusten mukaisesti.",
+    "badge5Title": "Ihminen voi aina ottaa ohjat",
+    "badge5Desc": "Tekoäly tunnistaa oman rajansa ja siirtää keskustelun henkilökunnalle, kun tilanne sitä vaatii.",
+    "badge6Title": "Salattu tiedonsiirto",
+    "badge6Desc": "Kaikki liikenne kulkee salattuna (TLS) selaimesta palvelimelle ja edelleen alihankkijoille.",
+    "rolesTitle": "Kuka vastaa mistäkin?",
+    "rolesSubtitle": "GDPR erottaa kaksi roolia. Näin ne jakautuvat Vahti AI:n käytössä.",
+    "controllerTag": "Rekisterinpitäjä",
+    "controllerTitle": "Klinikka",
+    "controllerDesc": "Klinikka päättää, mitä tietoja kerätään ja miksi. Vastuu potilassuhteesta ja rekisteröityjen pyynnöistä on klinikalla.",
+    "processorTag": "Henkilötietojen käsittelijä",
+    "processorTitle": "Vahti AI",
+    "processorDesc": "Vahti AI käsittelee tietoja klinikan puolesta ja ohjeiden mukaisesti — DPA-sopimuksen ehdoilla, ei omiin tarkoituksiinsa.",
+    "bandTitle": "Kysyttävää tietoturvasta?",
+    "bandDesc": "Lähetämme mielellämme DPA-mallin ja tarkemman tietoturvakatsauksen.",
+    "bandCta": "Ota yhteyttä",
+    "disclaimer": "Yleiskatsaus — yksityiskohdat sovitaan asiakassopimuksessa ja DPA:ssa yhdessä oman tietosuojavastaavasi kanssa."
   },
   "Auth": {
     "loginTitle": "Kirjaudu sisään",

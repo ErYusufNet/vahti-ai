@@ -116,3 +116,51 @@ export const IconMic = (p: SVGProps<SVGSVGElement>) => (
     <path d="M12 18v4M8 22h8" />
   </svg>
 );
+
+export const IconShieldCheck = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...b} {...p}>
+    <path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z" />
+    <path d="M9 12l2 2 4-4" />
+  </svg>
+);
+
+export const IconServerEu = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...b} {...p}>
+    <rect x="3" y="4" width="18" height="6" rx="1.5" />
+    <rect x="3" y="14" width="18" height="6" rx="1.5" />
+    <path d="M7 7h.01M7 17h.01" />
+    <circle cx="17" cy="7" r="2.2" />
+    <path d="M16.2 6.3l.5.9.9-.5" />
+  </svg>
+);
+
+export const IconFileCheck = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...b} {...p}>
+    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+    <path d="M14 2v6h6" />
+    <path d="M9 14l2 2 4-4" />
+  </svg>
+);
+
+export const IconBellAlert = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...b} {...p}>
+    <path d="M6 8a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6" />
+    <path d="M10 20a2 2 0 0 0 4 0" />
+    <path d="M12 5v3" />
+  </svg>
+);
+
+export const IconUserCheck = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...b} {...p}>
+    <circle cx="9" cy="8" r="4" />
+    <path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 3.5 1.1" />
+    <path d="M16 16l2.2 2.2L22 14" />
+  </svg>
+);
+
+export const IconLock = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...b} {...p}>
+    <rect x="4" y="11" width="16" height="10" rx="2" />
+    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+  </svg>
+);

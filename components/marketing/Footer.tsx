@@ -65,6 +65,9 @@ export async function Footer() {
               <li>
                 <Link href="/privacy">{t("linkGdpr")}</Link>
               </li>
+              <li>
+                <Link href="/security">{t("linkSecurity")}</Link>
+              </li>
             </ul>
           </div>
         </div>

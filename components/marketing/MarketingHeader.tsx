@@ -31,6 +31,7 @@ export function MarketingHeader() {
           <Link href="/pricing">{t("pricing")}</Link>
           <Link href="/partners">{t("partners")}</Link>
           <Link href="/demo">{t("demo")}</Link>
+          <Link href="/security">{t("security")}</Link>
         </nav>
 
         <div className="mkt-header__right">

@@ -12,6 +12,7 @@
       "pricing": "Pricing",
       "partners": "Partners",
       "demo": "Demo",
+      "security": "Security",
       "login": "Log in",
       "signup": "Get started",
       "dashboard": "Go to dashboard"
@@ -99,6 +100,7 @@
       "linkPrivacy": "Privacy",
       "linkTerms": "Terms",
       "linkGdpr": "GDPR",
+      "linkSecurity": "Security",
       "rights": "© 2026 Vahti AI. All rights reserved.",
       "demoNote": "Demo — content and figures are examples."
     }
@@ -406,6 +408,36 @@
     "bandTitle": "Try it yourself before you decide.",
     "bandDesc": "Open the demo dashboard and test the agent — with mock data, no sign-up.",
     "bandCta": "Open the demo"
+  },
+  "Security": {
+    "eyebrow": "Trust & security",
+    "title": "Your data stays in Europe.",
+    "subtitle": "Vahti AI is built on GDPR terms from day one — data stays in the EU, contracts are in place, and a human is always reachable.",
+    "badgesTitle": "Security at a glance",
+    "badge1Title": "GDPR-compliant",
+    "badge1Desc": "Data protection is designed in from the start, not bolted on afterwards.",
+    "badge2Title": "Data hosted in the EU",
+    "badge2Desc": "Conversation and booking data is stored in EU-based data centers.",
+    "badge3Title": "Data Processing Agreement (DPA)",
+    "badge3Desc": "A DPA is in place with Anthropic, Soniox and Twilio — every subprocessor is covered by contract.",
+    "badge4Title": "72-hour breach notification",
+    "badge4Desc": "If a security incident occurs, you're notified within 72 hours, in line with GDPR requirements.",
+    "badge5Title": "A human can always step in",
+    "badge5Desc": "The AI recognizes its own limits and hands the conversation to staff whenever the situation calls for it.",
+    "badge6Title": "Encrypted data transfer",
+    "badge6Desc": "All traffic is encrypted (TLS) from the browser to the server and on to subprocessors.",
+    "rolesTitle": "Who's responsible for what?",
+    "rolesSubtitle": "GDPR separates two roles. Here's how they split in Vahti AI's use.",
+    "controllerTag": "Data Controller",
+    "controllerTitle": "The clinic",
+    "controllerDesc": "The clinic decides what data is collected and why. Responsibility for the patient relationship and data subject requests sits with the clinic.",
+    "processorTag": "Data Processor",
+    "processorTitle": "Vahti AI",
+    "processorDesc": "Vahti AI processes data on the clinic's behalf and instructions — under the terms of the DPA, never for its own purposes.",
+    "bandTitle": "Questions about security?",
+    "bandDesc": "We're happy to share our DPA template and a more detailed security overview.",
+    "bandCta": "Get in touch",
+    "disclaimer": "An overview only — details are agreed in the customer contract and DPA together with your own data protection officer."
   },
   "Auth": {
     "loginTitle": "Log in",
