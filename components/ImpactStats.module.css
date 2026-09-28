@@ -1,0 +1,82 @@
+/* GÖREV C — ImpactStats. Toimii molemmissa sivupohjissa: dashboard.css
+   määrittelee --surface/--border, marketing.css (.mkt) --card/--line. */
+
+.strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.item {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface, var(--card, #fff));
+  border: 1px solid var(--border, var(--line, #e2e8f0));
+  border-radius: 12px;
+  padding: 1.2rem 1.25rem 1.1rem;
+  min-width: 0;
+}
+
+/* Buz mavisi -aksenttiviiva kortin yläreunassa */
+.item::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent, #3aa0d1), #7cc7e8);
+}
+
+.value {
+  font-size: 2.3rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--text, #1f2933);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.label {
+  margin-top: 0.45rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text, #1f2933);
+}
+
+.sub {
+  margin-top: 0.15rem;
+  font-size: 0.76rem;
+  color: var(--muted, #6b7280);
+}
+
+.dashboard {
+  margin-bottom: 1.4rem;
+}
+
+.marketing .item {
+  padding: 1.5rem 1.4rem 1.3rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+.marketing .value {
+  font-size: 2.7rem;
+}
+
+@media (max-width: 1000px) {
+  .strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .strip {
+    gap: 0.6rem;
+  }
+  .value,
+  .marketing .value {
+    font-size: 1.8rem;
+  }
+  .item {
+    padding: 1rem;
+  }
+}

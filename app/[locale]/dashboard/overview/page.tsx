@@ -3,6 +3,7 @@ import { WeeklyChart } from "@/components/dashboard/WeeklyChart";
 import { overview } from "@/lib/mock/data";
 import { listRecentActivity } from "@/lib/activity";
 import { LiveActivityFeed } from "@/components/dashboard/LiveActivityFeed";
+import { ImpactStats } from "@/components/ImpactStats";
 
 /** Görev 3 — /dashboard/overview */
 export default async function OverviewPage() {
@@ -26,6 +27,8 @@ export default async function OverviewPage() {
     <div>
       <h1 className="dash-page-title">{t("title")}</h1>
       <p className="dash-page-sub">{t("subtitle")}</p>
+
+      <ImpactStats variant="dashboard" />
 
       <div className="kpi-grid">
         {kpis.map((k) => (

@@ -352,6 +352,15 @@ export const overview = {
   ],
 };
 
+// --- GÖREV C: vaikuttavuusluvut (components/ImpactStats.tsx) ------------
+// Käytetään sekä hallintapaneelin yleiskatsauksessa että markkinointisivuilla.
+export const impactStats = {
+  leadToBookingGrowth: 3.1, // kerroin (x)
+  noShowChange: -0.42, // muutos, osuutena
+  monthlyConversations: 2400, // "+"
+  paybackDays: 18,
+};
+
 // --- Viimeisimmät tapahtumat (aktiviteettivirta) -----------------------
 export type Activity = {
   id: string;

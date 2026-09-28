@@ -453,7 +453,9 @@
     "faq6A": "Ei. Laskutus on kuukausittainen ja voit vaihtaa pakettia tai lopettaa milloin tahansa.",
     "bandTitle": "Kokeile itse ennen kuin päätät.",
     "bandDesc": "Avaa demo-hallintapaneeli ja testaa agenttia — mock-datalla, ilman rekisteröitymistä.",
-    "bandCta": "Avaa demo"
+    "bandCta": "Avaa demo",
+    "impactTitle": "Tulokset luvuin",
+    "impactSubtitle": "Mitä klinikat keskimäärin saavat irti Vahti AI:sta. Luvut ovat havainnollistavia."
   },
   "Security": {
     "eyebrow": "Luottamus & tietoturva",
@@ -938,5 +940,17 @@
     "voice": "Puhelu",
     "webchat": "Web-chat",
     "instagram": "Instagram"
+  },
+  "ImpactStats": {
+    "ariaLabel": "Vahti AI:n vaikutus luvuin",
+    "growthLabel": "Liidistä ajanvaraukseen -kasvu",
+    "growthSub": "enemmän varauksia samasta liidimäärästä",
+    "noShowLabel": "Peruutusaste",
+    "noShowSub": "vähemmän saapumatta jääneitä aikoja",
+    "conversationsLabel": "Kuukausittaiset keskustelut",
+    "conversationsSub": "hoidettu tekoälyllä, 24/7",
+    "paybackValue": "{days} päivää",
+    "paybackLabel": "Takaisinmaksuaika",
+    "paybackSub": "keskimäärin käyttöönotosta"
   }
 }

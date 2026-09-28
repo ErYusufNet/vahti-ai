@@ -4,6 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { Reveal } from "@/components/marketing/Reveal";
 import { Faq } from "@/components/marketing/Faq";
 import { VoiceDemo } from "@/components/marketing/VoiceDemo";
+import { ImpactStats } from "@/components/ImpactStats";
 import {
   IconClock,
   IconRepeat,
@@ -141,6 +142,19 @@ export default async function ForClinicsPage() {
           </Reveal>
           <Reveal>
             <VoiceDemo />
+          </Reveal>
+        </div>
+      </section>
+
+      {/* GÖREV C — vaikuttavuusluvut (sama komponentti kuin dashboardissa) */}
+      <section className="mkt-section">
+        <div className="mkt-shell">
+          <Reveal className="mkt-section__head mkt-section__head--center">
+            <h2>{t("impactTitle")}</h2>
+            <p className="mkt-section__sub">{t("impactSubtitle")}</p>
+          </Reveal>
+          <Reveal>
+            <ImpactStats variant="marketing" />
           </Reveal>
         </div>
       </section>

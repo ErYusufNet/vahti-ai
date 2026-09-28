@@ -453,7 +453,9 @@
     "faq6A": "No. Billing is monthly and you can change plan or cancel at any time.",
     "bandTitle": "Try it yourself before you decide.",
     "bandDesc": "Open the demo dashboard and test the agent — with mock data, no sign-up.",
-    "bandCta": "Open the demo"
+    "bandCta": "Open the demo",
+    "impactTitle": "Results in numbers",
+    "impactSubtitle": "What clinics get out of Vahti AI on average. Figures are illustrative."
   },
   "Security": {
     "eyebrow": "Trust & security",
@@ -938,5 +940,17 @@
     "voice": "Call",
     "webchat": "Web chat",
     "instagram": "Instagram"
+  },
+  "ImpactStats": {
+    "ariaLabel": "Vahti AI impact in numbers",
+    "growthLabel": "Lead-to-booking growth",
+    "growthSub": "more bookings from the same number of leads",
+    "noShowLabel": "No-show rate",
+    "noShowSub": "fewer missed appointments",
+    "conversationsLabel": "Monthly conversations",
+    "conversationsSub": "handled by AI, 24/7",
+    "paybackValue": "{days} days",
+    "paybackLabel": "Payback period",
+    "paybackSub": "on average from go-live"
   }
 }
