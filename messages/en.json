@@ -676,7 +676,8 @@
     "aiAssistant": "AI assistant",
     "workflows": "AI Assistants",
     "settings": "Settings",
-    "backToSite": "← Back to site"
+    "backToSite": "← Back to site",
+    "calendar": "Calendar"
   },
   "Dashboard": {
     "brand": "Vahti AI",
@@ -952,5 +953,31 @@
     "paybackValue": "{days} days",
     "paybackLabel": "Payback period",
     "paybackSub": "on average from go-live"
+  },
+  "Calendar": {
+    "title": "Calendar",
+    "subtitle": "Upcoming appointments and the waitlist — the Scheduler assistant fills cancelled slots automatically",
+    "backendMock": "Demo mode: appointments and the waitlist are mock data and cancellations aren't saved. Try \"Simulate cancellation\" to see how a freed slot is filled from the waitlist.",
+    "backendDb": "Database connected: cancellations and waitlist fills are saved permanently.",
+    "error": "Cancellation failed. Please try again.",
+    "status_varattu": "Booked",
+    "status_peruttu": "Cancelled — no one waiting",
+    "status_taytetty_jonosta": "Cancelled — filled from waitlist",
+    "status_jonosta": "Filled from waitlist",
+    "simulateCancel": "Simulate cancellation",
+    "flowTitle": "Scheduler assistant",
+    "flowStepCancelled": "Appointment cancelled: {name}, {service} ({time})",
+    "flowStepSearching": "Looking for a suitable patient on the waitlist…",
+    "flowStepFound": "Found on the waitlist: {name} ({reason}, priority {priority})",
+    "flowStepNoMatch": "No suitable patient on the waitlist — the slot stays open.",
+    "flowStepFilled": "Slot booked for {name} and confirmation sent (simulated)",
+    "reasonSameService": "same treatment",
+    "reasonAny": "any time works",
+    "waitlistTitle": "Waitlist",
+    "waitlistSub": "{count, plural, =0 {No patients waiting} one {# patient waiting for an earlier slot} other {# patients waiting for an earlier slot}}",
+    "waitlistWaiting": "Waiting",
+    "waitlistBooked": "Booked",
+    "anyService": "Any treatment",
+    "priority": "priority {priority}"
   }
 }

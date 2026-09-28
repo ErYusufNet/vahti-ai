@@ -676,7 +676,8 @@
     "aiAssistant": "Tekoälyavustaja",
     "workflows": "AI-avustajat",
     "settings": "Asetukset",
-    "backToSite": "← Etusivulle"
+    "backToSite": "← Etusivulle",
+    "calendar": "Kalenteri"
   },
   "Dashboard": {
     "brand": "Vahti AI",
@@ -952,5 +953,31 @@
     "paybackValue": "{days} päivää",
     "paybackLabel": "Takaisinmaksuaika",
     "paybackSub": "keskimäärin käyttöönotosta"
+  },
+  "Calendar": {
+    "title": "Kalenteri",
+    "subtitle": "Tulevat ajat ja jonotuslista — Ajanhallinta-avustaja täyttää peruuntuneet ajat automaattisesti",
+    "backendMock": "Demo-tila: ajat ja jonotuslista ovat mock-dataa, eikä peruutuksia tallenneta. Kokeile \"Simuloi peruutus\" nähdäksesi, miten vapautunut aika täytetään jonosta.",
+    "backendDb": "Tietokanta yhdistetty: peruutus ja jonosta täyttö tallentuvat pysyvästi.",
+    "error": "Peruutus epäonnistui. Yritä uudelleen.",
+    "status_varattu": "Varattu",
+    "status_peruttu": "Peruttu — ei jonottajaa",
+    "status_taytetty_jonosta": "Peruttu — täytetty jonosta",
+    "status_jonosta": "Täytetty jonosta",
+    "simulateCancel": "Simuloi peruutus",
+    "flowTitle": "Ajanhallinta-avustaja",
+    "flowStepCancelled": "Aika peruttu: {name}, {service} ({time})",
+    "flowStepSearching": "Etsitään sopivaa potilasta jonotuslistalta…",
+    "flowStepFound": "Jonosta löytyi: {name} ({reason}, prioriteetti {priority})",
+    "flowStepNoMatch": "Jonotuslistalla ei ole sopivaa potilasta — aika jää vapaaksi.",
+    "flowStepFilled": "Aika varattu potilaalle {name} ja vahvistus lähetetty (simulaatio)",
+    "reasonSameService": "sama hoito",
+    "reasonAny": "mikä tahansa aika käy",
+    "waitlistTitle": "Jonotuslista",
+    "waitlistSub": "{count, plural, =0 {Ei odottavia potilaita} one {# potilas odottaa aikaisempaa aikaa} other {# potilasta odottaa aikaisempaa aikaa}}",
+    "waitlistWaiting": "Odottaa",
+    "waitlistBooked": "Varattu",
+    "anyService": "Mikä tahansa hoito",
+    "priority": "prioriteetti {priority}"
   }
 }

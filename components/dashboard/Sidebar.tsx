@@ -11,6 +11,7 @@ import {
   IconFlow,
   IconSettings,
   IconInboxDown,
+  IconCalendar,
 } from "./icons";
 
 const ITEMS = [
@@ -18,6 +19,7 @@ const ITEMS = [
   { href: "/dashboard/inbox", key: "inbox", Icon: IconInbox },
   { href: "/dashboard/callbacks", key: "callbacks", Icon: IconInboxDown },
   { href: "/dashboard/calls", key: "calls", Icon: IconPhone },
+  { href: "/dashboard/calendar", key: "calendar", Icon: IconCalendar },
   { href: "/dashboard/pipeline", key: "pipeline", Icon: IconLeads },
   { href: "/dashboard/ai-assistant", key: "aiAssistant", Icon: IconRobot },
   { href: "/dashboard/workflows", key: "workflows", Icon: IconFlow },

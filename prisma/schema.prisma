@@ -38,6 +38,7 @@ model Klinik {
   ajanvaraukset    Appointment[]
   callbackPyynnot  CallbackRequest[]
   kullanimLoglar   UsageLog[]
+  jonotuslista     Waitlist[]
 }
 
 /// GÖREV A — selaimen puhelu-widgetistä jätetty yhteydenottopyyntö.
@@ -149,6 +150,10 @@ model Appointment {
   // Task 6 placeholder (Görev E, randevu bildirim sistemi): pending | synced | not_configured.
   // Pysyy "not_configured"-tilassa kunnes Google Calendar OAuth on oikeasti kytketty.
   calendarSyncStatus String   @default("not_configured")
+  // GÖREV D — varattu | peruttu | taytetty_jonosta (peruttu aika, jonka tilalle
+  // jonotuslistalta täytettiin uusi potilas) | jonosta (jonosta täytetty uusi varaus)
+  tila               String   @default("varattu")
+  korvattuAjallaId   String? // taytetty_jonosta → jonosta tehdyn uuden varauksen id
   createdAt          DateTime @default(now())
 
   klinik Klinik @relation(fields: [klinikId], references: [id], onDelete: Cascade)
@@ -184,5 +189,25 @@ model WorkflowRun {
   detail     Json     @default("{}")
 
   @@index([workflowId, executedAt])
+}
+
+/// GÖREV D — jonotuslista: potilaat, jotka haluavat aikaisemman ajan.
+/// Kun aika perutaan, Ajanhallinta-avustaja tarjoaa vapautuneen ajan
+/// ensimmäiselle sopivalle jonottajalle (lib/waitlist.ts).
+model Waitlist {
+  id            String   @id @default(cuid())
+  klinikId      String
+  potilaanNimi  String
+  palvelu       String // haluttu hoito; "*" = mikä tahansa vapautuva aika käy
+  yhteystieto   String?
+  toive         String? // vapaamuotoinen aikatoive, esim. "aamupäivät"
+  prioriteetti  Int      @default(0) // suurempi = ensin
+  tila          String   @default("odottaa") // odottaa | varattu
+  appointmentId String? // täytetty aika (kun tila = varattu)
+  createdAt     DateTime @default(now())
+
+  klinik Klinik @relation(fields: [klinikId], references: [id], onDelete: Cascade)
+
+  @@index([klinikId, tila])
 }
 
