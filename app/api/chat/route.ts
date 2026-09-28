@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { runAgent, type ChatMsg } from "@/lib/agent/claude";
+import { runAgent } from "@/lib/agent/claude";
+import { parseChatBody } from "@/lib/agent/chat-body";
 import { logUsage } from "@/lib/usage";
 
 /**
@@ -17,30 +18,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Virheellinen JSON" }, { status: 400 });
   }
 
-  const b = (body ?? {}) as { message?: unknown; messages?: unknown };
-  let messages: ChatMsg[];
-
-  if (typeof b.message === "string" && b.message.trim()) {
-    messages = [{ role: "user", content: b.message.trim() }];
-  } else if (Array.isArray(b.messages) && b.messages.length > 0) {
-    messages = (b.messages as ChatMsg[]).filter(
-      (m) =>
-        m &&
-        (m.role === "user" || m.role === "assistant") &&
-        typeof m.content === "string",
-    );
-    if (messages.length === 0 || messages[0].role !== "user") {
-      return NextResponse.json(
-        { error: "messages[]: ensimmäisen viestin on oltava 'user'" },
-        { status: 400 },
-      );
-    }
-  } else {
-    return NextResponse.json(
-      { error: "Kenttä 'message' tai 'messages' vaaditaan" },
-      { status: 400 },
-    );
-  }
+  const parsed = parseChatBody(body);
+  if ("error" in parsed) return NextResponse.json({ error: parsed.error }, { status: 400 });
+  const { messages } = parsed;
 
   try {
     const result = await runAgent(messages);

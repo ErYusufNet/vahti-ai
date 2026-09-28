@@ -10,8 +10,9 @@ export type VoiceStatus = "idle" | "recording" | "processing" | "error";
  * Kuinka pitkän hiljaisuuden jälkeen puheenvuoro katsotaan päättyneeksi ja
  * lähetetään Claudelle. Jokainen uusi tunnistustulos nollaa ajastimen
  * (debounce), joten lyhyet tauot lauseen keskellä eivät katkaise kysymystä.
+ * Säädettävissä: NEXT_PUBLIC_VOICE_SILENCE_MS (jos 1000 katkaisee liian aikaisin → 1200–1500).
  */
-export const SILENCE_TIMEOUT_MS = 5000;
+export const SILENCE_TIMEOUT_MS = Number(process.env.NEXT_PUBLIC_VOICE_SILENCE_MS) || 1000;
 /** Turvaraja yhdelle puheenvuorolle — lähetetään viimeistään tämän jälkeen. */
 const MAX_LISTEN_MS = 60_000;
 /** Claudelle lähetettävän historian enimmäispituus (viestiä) — väärinkäytön esto. */
@@ -61,12 +62,56 @@ const FATAL_ERRORS: Record<string, string> = {
 
 const joinText = (...parts: string[]) => parts.map((p) => p.trim()).filter(Boolean).join(" ");
 
+/** Clauden vastaus voi sisältää markdownia ja emojeja — ei lueta niitä ääneen. */
+const speakable = (text: string) =>
+  text
+    .replace(/[\p{Extended_Pictographic}️‍]/gu, "")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/[*_`#>]+/g, "")
+    .replace(/^\s*[-•]\s+/gm, "")
+    .trim();
+
+/**
+ * Lauseen raja striimatussa tekstissä: välimerkki + väli + iso alkukirjain
+ * (tai rivinvaihto). Iso alkukirjain vaaditaan, jotta "29.9. klo 14" tai
+ * "1.800 €" ei katkea kesken.
+ */
+const SENTENCE_END = /[.!?…]+["')\]]*\s+(?=[\p{Lu}"'(*•-])|\n+/gu;
+
+/** Irrottaa puskurista valmiit lauseet; keskeneräinen loppu jää puskuriin. */
+function takeSentences(buffer: string): [string[], string] {
+  const sentences: string[] = [];
+  let last = 0;
+  for (const m of buffer.matchAll(SENTENCE_END)) {
+    const end = m.index + m[0].length;
+    const s = buffer.slice(last, end).trim();
+    if (s) sentences.push(s);
+    last = end;
+  }
+  return [sentences, buffer.slice(last)];
+}
+
+/** Lyhyt välipalaute, kun agentti kutsuu työkalua eikä ole vielä sanonut mitään. */
+const TOOL_NOTE: Record<string, Record<"fi" | "en", string>> = {
+  check_availability: { fi: "Tarkistan kalenterin…", en: "Let me check the calendar…" },
+  create_appointment: { fi: "Teen varauksen…", en: "Booking that now…" },
+};
+const TOOL_NOTE_DEFAULT = { fi: "Hetkinen, tarkistan…", en: "One moment, checking…" };
+
+type StreamEvent =
+  | { type: "start"; language: "fi" | "en" }
+  | { type: "text"; delta: string }
+  | { type: "tool"; name: string }
+  | { type: "done"; reply: string; language: "fi" | "en" }
+  | { type: "error" };
+
 /**
  * Julkisen sesli demon logiikka — KOKONAAN selaimen omalla, maksuttomalla
  * Web Speech API:lla (EI Soniox-kutsuja):
  *   mikrofoni → SpeechRecognition (fi-FI) → [SILENCE_TIMEOUT_MS hiljaisuutta]
- *   → POST /api/chat koko keskusteluhistorialla (Claude / mock)
- *   → SpeechSynthesis lukee vastauksen ääneen.
+ *   → POST /api/chat/stream koko keskusteluhistorialla (Claude / mock, NDJSON-virta)
+ *   → vastaus näytetään sitä mukaa kuin se tulee, ja SpeechSynthesis lukee
+ *     jokaisen valmiin lauseen heti (jonossa) odottamatta koko vastausta.
  *
  * Keskusteluhistoria säilyy, kunnes käyttäjä painaa "Uusi keskustelu"
  * (reset) tai lataa sivun uudelleen.
@@ -85,6 +130,8 @@ export function useVoiceDemo() {
   const [turns, setTurns] = useState<VoiceTurn[]>([]);
   const [interim, setInterim] = useState("");
   const [lastReply, setLastReply] = useState<{ text: string; language: "fi" | "en" } | null>(null);
+  const [pendingReply, setPendingReply] = useState(""); // striimautuva vastaus ennen "done"-tapahtumaa
+  const [toolNote, setToolNote] = useState<string | null>(null); // "Tarkistan kalenterin…"
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [language, setLanguage] = useState<VoiceLang>("auto");
 
@@ -126,16 +173,12 @@ export function useVoiceDemo() {
     }
   };
 
-  const speak = useCallback((text: string, lang: "fi" | "en") => {
+  /** Lisää tekstin puhejonoon (speechSynthesis jonottaa lausumat itse järjestyksessä). */
+  const enqueueSpeech = useCallback((text: string, lang: "fi" | "en") => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
     const synth = window.speechSynthesis;
-    synth.cancel();
-    // Clauden vastaus voi sisältää markdownia ja emojeja — ei lueta niitä ääneen.
-    const spoken = text
-      .replace(/[\p{Extended_Pictographic}️‍]/gu, "")
-      .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-      .replace(/[*_`#>]+/g, "")
-      .replace(/^\s*[-•]\s+/gm, "");
+    const spoken = speakable(text);
+    if (!spoken) return;
     const utter = new SpeechSynthesisUtterance(spoken);
     utter.lang = BCP47[lang];
     // Kielen mukainen ääni, jos sellainen on asennettu — muuten selaimen oletusääni.
@@ -147,37 +190,123 @@ export function useVoiceDemo() {
     synth.speak(utter);
   }, []);
 
+  /** Koko tekstin toisto alusta (Toista-painike). */
+  const speak = useCallback(
+    (text: string, lang: "fi" | "en") => {
+      cancelSpeech();
+      enqueueSpeech(text, lang);
+    },
+    [enqueueSpeech],
+  );
+
   const send = useCallback(
     async (text: string) => {
       setStatus("processing");
+      setPendingReply("");
+      setToolNote(null);
+      cancelSpeech();
       const previous = turnsRef.current;
       const withUser: VoiceTurn[] = [...previous, { role: "user", content: text }];
       updateTurns(withUser);
+
+      let lang: "fi" | "en" = "fi";
+      let streamed = ""; // koko tähän asti tullut teksti (näytölle)
+      let buffer = ""; // vielä lukematon, keskeneräinen lause
+      let roundHadText = false; // onko agentti sanonut jotain tämän työkalukierroksen aikana
+      const speakReady = (flush = false) => {
+        const [sentences, rest] = takeSentences(buffer);
+        buffer = rest;
+        if (flush && rest.trim()) {
+          sentences.push(rest.trim());
+          buffer = "";
+        }
+        for (const s of sentences) enqueueSpeech(s, lang);
+      };
+
       try {
         // Koko keskusteluhistoria mukaan, jotta Claude muistaa aiemmat kysymykset.
         // Historia vuorottelee user/assistant, joten parillinen leikkaus alkaa aina user-viestillä.
         const history = withUser.slice(-(MAX_HISTORY + 1));
-        const res = await fetch("/api/chat", {
+        const res = await fetch("/api/chat/stream", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ messages: history }),
         });
-        const data: { reply?: string; language?: "fi" | "en" } = await res.json();
-        if (!res.ok || !data.reply) throw new Error("agent");
+        if (!res.ok || !res.body) throw new Error("agent");
 
-        const replyLang = data.language === "en" ? "en" : "fi";
-        updateTurns([...withUser, { role: "assistant", content: data.reply }]);
-        setLastReply({ text: data.reply, language: replyLang });
-        speak(data.reply, replyLang);
+        const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+        let line = "";
+        let reply: string | null = null;
+        const handle = (ev: StreamEvent) => {
+          switch (ev.type) {
+            case "start":
+              lang = ev.language === "en" ? "en" : "fi";
+              break;
+            case "text":
+              streamed += ev.delta;
+              buffer += ev.delta;
+              roundHadText = true;
+              setToolNote(null);
+              setPendingReply(streamed.trim());
+              speakReady();
+              break;
+            case "tool": {
+              speakReady(true); // luetaan työkalua edeltävä lause loppuun heti
+              if (!roundHadText) {
+                const note = (TOOL_NOTE[ev.name] ?? TOOL_NOTE_DEFAULT)[lang];
+                setToolNote(note);
+                enqueueSpeech(note, lang);
+              }
+              roundHadText = false;
+              break;
+            }
+            case "done":
+              reply = ev.reply || streamed.trim();
+              lang = ev.language === "en" ? "en" : lang;
+              break;
+            case "error":
+              throw new Error("agent");
+          }
+        };
+
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          line += value;
+          let nl: number;
+          while ((nl = line.indexOf("\n")) >= 0) {
+            const raw = line.slice(0, nl).trim();
+            line = line.slice(nl + 1);
+            if (raw) handle(JSON.parse(raw) as StreamEvent);
+          }
+        }
+        speakReady(true);
+        if (!reply) throw new Error("agent");
+
+        updateTurns([...withUser, { role: "assistant", content: reply }]);
+        setLastReply({ text: reply, language: lang });
         setStatus("idle");
       } catch {
-        // Palautetaan historia ennalleen, jotta user/assistant-vuorottelu säilyy.
-        updateTurns(previous);
-        setErrorMessage("processing-error");
-        setStatus("error");
+        // Virta katkesi kesken: jos tekstiä ehti tulla, säilytetään se vastauksena.
+        const partial = streamed.trim();
+        if (partial) {
+          speakReady(true);
+          updateTurns([...withUser, { role: "assistant", content: partial }]);
+          setLastReply({ text: partial, language: lang });
+          setStatus("idle");
+        } else {
+          // Palautetaan historia ennalleen, jotta user/assistant-vuorottelu säilyy.
+          cancelSpeech();
+          updateTurns(previous);
+          setErrorMessage("processing-error");
+          setStatus("error");
+        }
+      } finally {
+        setPendingReply("");
+        setToolNote(null);
       }
     },
-    [speak],
+    [enqueueSpeech],
   );
 
   const clearTimers = () => {
@@ -335,6 +464,8 @@ export function useVoiceDemo() {
     level,
     turns,
     interim,
+    pendingReply,
+    toolNote,
     canReplay: !!lastReply,
     replay,
     reset,

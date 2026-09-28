@@ -14,7 +14,7 @@ const ERROR_KEY: Record<string, string> = {
 
 /**
  * Julkinen sesli demo. EI Twilioa eikä Sonioxia: selaimen oma Web Speech API
- * (SpeechRecognition → /api/chat → SpeechSynthesis), ks. lib/useVoiceDemo.ts.
+ * (SpeechRecognition → /api/chat/stream → SpeechSynthesis), ks. lib/useVoiceDemo.ts.
  * Käytetään /demo-sivun "Puhu ääneen" -välilehdessä sekä etusivulla,
  * /for-clinics:ssa ja toimialasivuilla omana osiona.
  */
@@ -26,6 +26,8 @@ export function VoiceDemo() {
     level,
     turns,
     interim,
+    pendingReply,
+    toolNote,
     canReplay,
     replay,
     reset,
@@ -45,7 +47,7 @@ export function VoiceDemo() {
   const logRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: "smooth" });
-  }, [turns.length, interim, processing]);
+  }, [turns.length, interim, processing, pendingReply, toolNote]);
 
   const bars = Array.from({ length: 5 }, (_, i) => {
     const h = recording ? 6 + level * (14 + i * 6) : 6;
@@ -127,8 +129,14 @@ export function VoiceDemo() {
               <div className="mkt-bubble mkt-bubble--patient is-interim">{interim}</div>
             </div>
           )}
-          {processing && (
-            <div className="mkt-bubble mkt-bubble--ai is-interim">{t("micProcessing")}</div>
+          {processing && pendingReply && (
+            <div>
+              <div className="mkt-voicedemo__caption-label">{t("aiReplied")}</div>
+              <div className="mkt-bubble mkt-bubble--ai">{pendingReply}</div>
+            </div>
+          )}
+          {processing && (toolNote || !pendingReply) && (
+            <div className="mkt-bubble mkt-bubble--ai is-interim">{toolNote ?? t("micProcessing")}</div>
           )}
         </div>
       )}

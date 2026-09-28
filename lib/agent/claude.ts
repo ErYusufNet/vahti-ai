@@ -65,10 +65,61 @@ export async function runAgent(messages: ChatMsg[]): Promise<AgentResult> {
   }
 }
 
+/** Striimauksen tapahtumat: tekstipalat heti kun Claude tuottaa niitä, työkalu heti kun sen kutsu alkaa. */
+export type AgentStreamHandlers = {
+  onStart?: (info: { language: "fi" | "en"; mode: "live" | "mock" }) => void;
+  onText?: (delta: string) => void;
+  onToolStart?: (name: string) => void;
+};
+
+/**
+ * Sama agentti kuin runAgent(), mutta striimaten (sesli demo): teksti välitetään
+ * onText-palana heti, jolloin selain voi alkaa lukea ensimmäistä lausetta ääneen
+ * ennen kuin koko vastaus on valmis. `model` ohittaa ANTHROPIC_MODELin (esim. Haiku).
+ *
+ * Jos live-kutsu kaatuu ennen ensimmäistä tekstipalaa, siirrytään mock-vastaukseen
+ * kuten runAgent(); jos kesken tekstin, virhe heitetään kutsujalle.
+ */
+export async function runAgentStream(
+  messages: ChatMsg[],
+  handlers: AgentStreamHandlers,
+  model: string = MODEL,
+): Promise<AgentResult> {
+  const lastUser = [...messages].reverse().find((m) => m.role === "user");
+  const language = detectLanguage(lastUser?.content ?? "");
+
+  const mock = async (note: string) => {
+    const result = await mockAgentReply(lastUser?.content ?? "", language);
+    handlers.onStart?.({ language, mode: "mock" });
+    handlers.onText?.(result.reply);
+    return { ...result, note };
+  };
+
+  if (!anthropicKey()) return mock("ANTHROPIC_API_KEY puuttuu tai on placeholder — mock-vastaus.");
+
+  let emitted = false;
+  handlers.onStart?.({ language, mode: "live" });
+  try {
+    return await runLiveAgent(messages, language, lastUser?.content ?? "", model, {
+      ...handlers,
+      onText: (d) => {
+        emitted = true;
+        handlers.onText?.(d);
+      },
+    });
+  } catch (err) {
+    if (emitted) throw err;
+    console.error("[agent] live-striimaus epäonnistui, siirrytään mock-tilaan:", err);
+    return mock(`Claude-kutsu epäonnistui (${String(err).slice(0, 140)}) — mock-vastaus.`);
+  }
+}
+
 async function runLiveAgent(
   messages: ChatMsg[],
   language: "fi" | "en",
   lastUserText: string,
+  model: string = MODEL,
+  handlers: AgentStreamHandlers = {},
 ): Promise<AgentResult> {
   const client = new Anthropic({ apiKey: anthropicKey() });
   // Görev 7: system prompt sisältää vain kysymykseen osuvat tietopalat (RAG).
@@ -80,13 +131,30 @@ async function runLiveAgent(
     content: m.content,
   }));
 
-  let response = await client.messages.create({
-    model: MODEL,
-    max_tokens: 2048,
-    system,
-    tools: AGENT_TOOLS,
-    messages: apiMessages,
-  });
+  // Aina striimaten; ilman käsittelijöitä lopputulos on sama kuin messages.create().
+  let textSoFar = false;
+  const call = () => {
+    const stream = client.messages.stream({
+      model,
+      max_tokens: 2048,
+      system,
+      tools: AGENT_TOOLS,
+      messages: apiMessages,
+    });
+    stream.on("streamEvent", (ev) => {
+      if (ev.type !== "content_block_start") return;
+      if (ev.content_block.type === "tool_use") handlers.onToolStart?.(ev.content_block.name);
+      // Eri tekstilohkot (esim. ennen ja jälkeen työkalun) erotetaan rivinvaihdolla kuten reply-kentässä.
+      if (ev.content_block.type === "text" && textSoFar) handlers.onText?.("\n");
+    });
+    stream.on("text", (delta) => {
+      textSoFar = true;
+      handlers.onText?.(delta);
+    });
+    return stream.finalMessage();
+  };
+
+  let response = await call();
 
   let guard = 0;
   while (response.stop_reason === "tool_use" && guard < MAX_TOOL_ROUNDS) {
@@ -107,13 +175,7 @@ async function runLiveAgent(
     }
 
     apiMessages.push({ role: "user", content: toolResults });
-    response = await client.messages.create({
-      model: MODEL,
-      max_tokens: 2048,
-      system,
-      tools: AGENT_TOOLS,
-      messages: apiMessages,
-    });
+    response = await call();
   }
 
   const reply = response.content

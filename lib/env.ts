@@ -22,6 +22,8 @@ export function anthropicKey(): string | undefined {
 export const env = {
   // Görev 2
   anthropicModel: () => get("ANTHROPIC_MODEL") ?? "claude-sonnet-5",
+  /** Sesli demon (/api/chat/stream) malli — nopea Haiku; vaihda takaisin esim. "claude-sonnet-5". */
+  anthropicVoiceModel: () => get("ANTHROPIC_VOICE_MODEL") ?? "claude-haiku-4-5",
 
   // Görev 5 — WhatsApp Business Cloud API
   whatsappToken: () => get("WHATSAPP_TOKEN"),
