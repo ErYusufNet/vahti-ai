@@ -1551,6 +1551,12 @@
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
+  max-height: 420px;
+  overflow-y: auto;
+}
+.mkt-voicedemo__log .is-interim {
+  opacity: 0.65;
+  font-style: italic;
 }
 .mkt-voicedemo__caption-label {
   font-size: 0.72rem;
@@ -1559,13 +1565,35 @@
   color: var(--muted);
   margin-bottom: 0.25rem;
 }
-.mkt-voicedemo__replay audio {
-  width: 100%;
-  margin-top: 0.3rem;
+.mkt-voicedemo__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+}
+.mkt-voicedemo__actions button {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--line, #d9dde3);
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.mkt-voicedemo__actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 .mkt-voicedemo__privacy {
   margin-top: 1.2rem;
   font-size: 0.76rem;
+  color: var(--muted);
+  text-align: center;
+}
+.mkt-voicedemo__engine-note {
+  margin-top: 0.35rem;
+  font-size: 0.72rem;
   color: var(--muted);
   text-align: center;
 }

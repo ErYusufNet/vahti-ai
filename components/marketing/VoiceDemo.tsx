@@ -1,44 +1,51 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
-import { useVoiceDemo, type VoiceLang } from "@/lib/useVoiceDemo";
+import { useVoiceDemo, SILENCE_TIMEOUT_MS, type VoiceLang } from "@/lib/useVoiceDemo";
 import { IconMic } from "./icons";
 
 const ERROR_KEY: Record<string, string> = {
   unsupported: "errUnsupported",
-  "not-configured": "errNotConfigured",
   "permission-denied": "errPermissionDenied",
   empty: "errEmpty",
   "processing-error": "errProcessing",
 };
 
 /**
- * GÖREV — selaimen mikrofonilla käytettävä sesli demo. EI Twilioa: pelkkä
- * mikrofoni (MediaRecorder) → /api/voice-demo → Soniox STT/TTS + Claude.
- * Käytetään /demo-sivun "Puhu ääneen" -välilehdessä sekä etusivulla ja
- * /for-clinics:ssa omana osiona.
+ * Julkinen sesli demo. EI Twilioa eikä Sonioxia: selaimen oma Web Speech API
+ * (SpeechRecognition → /api/chat → SpeechSynthesis), ks. lib/useVoiceDemo.ts.
+ * Käytetään /demo-sivun "Puhu ääneen" -välilehdessä sekä etusivulla,
+ * /for-clinics:ssa ja toimialasivuilla omana osiona.
  */
 export function VoiceDemo() {
   const t = useTranslations("Demo");
   const {
     supported,
-    configured,
     status,
     level,
     turns,
-    audioUrl,
+    interim,
+    canReplay,
+    replay,
+    reset,
     errorMessage,
     language,
     setLanguage,
     start,
     stop,
     dismissError,
-    audioElRef,
   } = useVoiceDemo();
 
-  const checking = configured === null;
+  const checking = supported === null;
+  const unsupported = supported === false;
   const recording = status === "recording";
   const processing = status === "processing";
+
+  const logRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: "smooth" });
+  }, [turns.length, interim, processing]);
 
   const bars = Array.from({ length: 5 }, (_, i) => {
     const h = recording ? 6 + level * (14 + i * 6) : 6;
@@ -55,7 +62,7 @@ export function VoiceDemo() {
               type="button"
               className={`mkt-voicedemo__lang ${language === l ? "is-active" : ""}`}
               onClick={() => setLanguage(l)}
-              disabled={recording || processing}
+              disabled={recording || processing || unsupported}
             >
               {l === "auto" ? t("languageAuto") : l.toUpperCase()}
             </button>
@@ -66,7 +73,7 @@ export function VoiceDemo() {
           type="button"
           className={`mkt-voicedemo__mic ${recording ? "is-recording" : ""}`}
           onClick={recording ? stop : start}
-          disabled={checking || processing || !supported}
+          disabled={checking || processing || unsupported}
           aria-pressed={recording}
         >
           <IconMic />
@@ -79,15 +86,17 @@ export function VoiceDemo() {
         </div>
 
         <p className="mkt-voicedemo__status">
-          {!supported
+          {unsupported
             ? t("errUnsupported")
             : checking
               ? t("micChecking")
               : recording
-                ? t("micListening")
+                ? t("micListening", { seconds: SILENCE_TIMEOUT_MS / 1000 })
                 : processing
                   ? t("micProcessing")
-                  : t("micIdleHint")}
+                  : turns.length > 0
+                    ? t("micContinueHint")
+                    : t("micIdleHint")}
         </p>
       </div>
 
@@ -100,8 +109,8 @@ export function VoiceDemo() {
         </div>
       )}
 
-      {turns.length > 0 && (
-        <div className="mkt-voicedemo__log">
+      {(turns.length > 0 || interim) && (
+        <div className="mkt-voicedemo__log" ref={logRef}>
           {turns.map((m, i) => (
             <div key={i}>
               <div className="mkt-voicedemo__caption-label">
@@ -112,15 +121,33 @@ export function VoiceDemo() {
               </div>
             </div>
           ))}
-          {audioUrl && (
-            <div className="mkt-voicedemo__replay">
-              <audio ref={audioElRef} src={audioUrl} controls preload="none" />
+          {interim && (
+            <div>
+              <div className="mkt-voicedemo__caption-label">{t("youAreSaying")}</div>
+              <div className="mkt-bubble mkt-bubble--patient is-interim">{interim}</div>
             </div>
+          )}
+          {processing && (
+            <div className="mkt-bubble mkt-bubble--ai is-interim">{t("micProcessing")}</div>
           )}
         </div>
       )}
 
+      {turns.length > 0 && (
+        <div className="mkt-voicedemo__actions">
+          {canReplay && (
+            <button type="button" onClick={replay} disabled={recording || processing}>
+              {t("replay")}
+            </button>
+          )}
+          <button type="button" onClick={reset} disabled={recording || processing}>
+            {t("newConversation")}
+          </button>
+        </div>
+      )}
+
       <p className="mkt-voicedemo__privacy">{t("privacyNote")}</p>
+      <p className="mkt-voicedemo__engine-note">{t("engineNote")}</p>
     </div>
   );
 }

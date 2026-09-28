@@ -6,222 +6,323 @@ export type VoiceTurn = { role: "user" | "assistant"; content: string };
 export type VoiceLang = "auto" | "fi" | "en";
 export type VoiceStatus = "idle" | "recording" | "processing" | "error";
 
-const MAX_RECORD_MS = 20_000; // sama raja kuin Twilio-puhelun <Record maxLength>
+/**
+ * Kuinka pitkän hiljaisuuden jälkeen puheenvuoro katsotaan päättyneeksi ja
+ * lähetetään Claudelle. Jokainen uusi tunnistustulos nollaa ajastimen
+ * (debounce), joten lyhyet tauot lauseen keskellä eivät katkaise kysymystä.
+ */
+export const SILENCE_TIMEOUT_MS = 5000;
+/** Turvaraja yhdelle puheenvuorolle — lähetetään viimeistään tämän jälkeen. */
+const MAX_LISTEN_MS = 60_000;
+/** Claudelle lähetettävän historian enimmäispituus (viestiä) — väärinkäytön esto. */
+const MAX_HISTORY = 20;
+
+// Web Speech API:n tunnistusrajapinta ei ole kaikissa TS:n dom-tyypeissä
+// (ja Chrome/Safari tarjoaa sen webkit-etuliitteellä) — minimaaliset tyypit.
+type RecognitionResultEvent = {
+  resultIndex: number;
+  results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }>;
+};
+type RecognitionErrorEvent = { error: string };
+type Recognition = {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  maxAlternatives: number;
+  onresult: ((e: RecognitionResultEvent) => void) | null;
+  onerror: ((e: RecognitionErrorEvent) => void) | null;
+  onend: (() => void) | null;
+  onspeechstart: (() => void) | null;
+  start(): void;
+  stop(): void;
+  abort(): void;
+};
+type RecognitionCtor = new () => Recognition;
+
+function getRecognitionCtor(): RecognitionCtor | null {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as {
+    SpeechRecognition?: RecognitionCtor;
+    webkitSpeechRecognition?: RecognitionCtor;
+  };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
+
+const BCP47: Record<"fi" | "en", string> = { fi: "fi-FI", en: "en-US" };
+
+// Virheet, joiden jälkeen tunnistusta ei kannata käynnistää uudelleen.
+const FATAL_ERRORS: Record<string, string> = {
+  "not-allowed": "permission-denied",
+  "service-not-allowed": "permission-denied",
+  "audio-capture": "permission-denied",
+  "language-not-supported": "unsupported",
+  network: "processing-error",
+};
+
+const joinText = (...parts: string[]) => parts.map((p) => p.trim()).filter(Boolean).join(" ");
 
 /**
- * Selaimen mikrofonilla käytettävä sesli demo -logiikka:
- *   mikrofoni → MediaRecorder → POST /api/voice-demo → Soniox STT → Claude
- *   → Soniox TTS → <audio> toistoon.
+ * Julkisen sesli demon logiikka — KOKONAAN selaimen omalla, maksuttomalla
+ * Web Speech API:lla (EI Soniox-kutsuja):
+ *   mikrofoni → SpeechRecognition (fi-FI) → [SILENCE_TIMEOUT_MS hiljaisuutta]
+ *   → POST /api/chat koko keskusteluhistorialla (Claude / mock)
+ *   → SpeechSynthesis lukee vastauksen ääneen.
  *
- * KVKK/GDPR: äänidata elää vain tämän hookin muistissa (chunksRef) siihen
- * asti, että se on lähetetty backendille — sen jälkeen viittaus vapautetaan
- * eikä sitä koskaan kirjoiteta localStorageen/IndexedDB:hen tai levylle.
+ * Keskusteluhistoria säilyy, kunnes käyttäjä painaa "Uusi keskustelu"
+ * (reset) tai lataa sivun uudelleen.
+ *
+ * Soniox (lib/voice/soniox-*.ts, /api/voice-demo) jää ennalleen ja on edelleen
+ * klinikoiden oikean puhelinvirran (Twilio + Soniox) käytössä.
+ *
+ * KVKK/GDPR: Vahti AI:n backend ei vastaanota ääntä lainkaan — vain selaimen
+ * tuottama tekstilitterointi lähetetään /api/chat:iin.
  */
 export function useVoiceDemo() {
-  const [supported, setSupported] = useState(true);
-  const [configured, setConfigured] = useState<boolean | null>(null); // null = ei vielä tarkistettu
+  // null = ei vielä tarkistettu (SSR / ennen mountia)
+  const [supported, setSupported] = useState<boolean | null>(null);
   const [status, setStatus] = useState<VoiceStatus>("idle");
-  const [level, setLevel] = useState(0); // 0..1 mikrofonin äänenvoimakkuus (ääniaalto-indikaattori)
+  const [level, setLevel] = useState(0); // 0..1 — ääniaalto-indikaattori
   const [turns, setTurns] = useState<VoiceTurn[]>([]);
-  const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [interim, setInterim] = useState("");
+  const [lastReply, setLastReply] = useState<{ text: string; language: "fi" | "en" } | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [language, setLanguage] = useState<VoiceLang>("auto");
 
-  const recorderRef = useRef<MediaRecorder | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  const rafRef = useRef<number | null>(null);
-  const startedAtRef = useRef(0);
-  const stopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const audioElRef = useRef<HTMLAudioElement | null>(null);
-  // stopRef pitää aina tuoreimman stop()-sulkeuman — vältetään vanhentunut
-  // sulkeuma, kun start()in sisäinen setTimeout kutsuu sitä myöhemmin.
-  const stopRef = useRef<() => void>(() => {});
+  // turnsRef = aina tuorein historia (send() ei saa käyttää vanhentunutta sulkeumaa).
+  const turnsRef = useRef<VoiceTurn[]>([]);
+  const recognitionRef = useRef<Recognition | null>(null);
+  const committedTextRef = useRef(""); // aiempien (selaimen itse päättämien) tunnistusistuntojen teksti
+  const sessionTextRef = useRef(""); // nykyisen istunnon teksti (final + interim)
+  const finalizingRef = useRef(false); // true = puheenvuoro päätetty, onend lähettää tekstin
+  const errorRef = useRef<string | null>(null);
+  const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const maxTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const levelTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
 
-  useEffect(() => {
-    // Selaintuen tarkistus siirretty samaan then()-ketjuun kuin /api/voice-demo:n
-    // kysely, jotta molemmat päivittyvät yhdellä renderöinnillä mountin jälkeen.
-    const browserOk =
-      typeof window !== "undefined" &&
-      !!navigator.mediaDevices?.getUserMedia &&
-      typeof window.MediaRecorder !== "undefined";
-
-    fetch("/api/voice-demo")
-      .then((r) => r.json())
-      .then((d: { configured: boolean }) => {
-        setSupported(browserOk);
-        setConfigured(!!d.configured);
-      })
-      .catch(() => {
-        setSupported(browserOk);
-        setConfigured(false);
-      });
-  }, []);
-
-  const cleanupAudioGraph = useCallback(() => {
-    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-    rafRef.current = null;
-    audioCtxRef.current?.close().catch(() => {});
-    audioCtxRef.current = null;
-    setLevel(0);
-  }, []);
-
-  const stopTracks = useCallback(() => {
-    streamRef.current?.getTracks().forEach((t) => t.stop());
-    streamRef.current = null;
-  }, []);
-
-  const pickMimeType = () => {
-    const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"];
-    return candidates.find((c) => window.MediaRecorder.isTypeSupported?.(c)) ?? "";
+  const updateTurns = (next: VoiceTurn[]) => {
+    turnsRef.current = next;
+    setTurns(next);
   };
 
+  useEffect(() => {
+    const ok = !!getRecognitionCtor() && window.isSecureContext;
+    // Tarkistus vasta mountin jälkeen, jotta SSR-HTML ja ensimmäinen renderöinti täsmäävät.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSupported(ok);
+
+    if (!("speechSynthesis" in window)) return;
+    const loadVoices = () => {
+      voicesRef.current = window.speechSynthesis.getVoices();
+    };
+    loadVoices(); // Chrome palauttaa listan asynkronisesti → voiceschanged
+    window.speechSynthesis.addEventListener("voiceschanged", loadVoices);
+    return () => window.speechSynthesis.removeEventListener("voiceschanged", loadVoices);
+  }, []);
+
+  const cancelSpeech = () => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  };
+
+  const speak = useCallback((text: string, lang: "fi" | "en") => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    // Clauden vastaus voi sisältää markdownia ja emojeja — ei lueta niitä ääneen.
+    const spoken = text
+      .replace(/[\p{Extended_Pictographic}️‍]/gu, "")
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+      .replace(/[*_`#>]+/g, "")
+      .replace(/^\s*[-•]\s+/gm, "");
+    const utter = new SpeechSynthesisUtterance(spoken);
+    utter.lang = BCP47[lang];
+    // Kielen mukainen ääni, jos sellainen on asennettu — muuten selaimen oletusääni.
+    const voices = voicesRef.current.length ? voicesRef.current : synth.getVoices();
+    const voice =
+      voices.find((v) => v.lang.replace("_", "-").toLowerCase() === BCP47[lang].toLowerCase()) ??
+      voices.find((v) => v.lang.toLowerCase().startsWith(lang));
+    if (voice) utter.voice = voice;
+    synth.speak(utter);
+  }, []);
+
   const send = useCallback(
-    async (blob: Blob, durationMs: number) => {
+    async (text: string) => {
       setStatus("processing");
+      const previous = turnsRef.current;
+      const withUser: VoiceTurn[] = [...previous, { role: "user", content: text }];
+      updateTurns(withUser);
       try {
-        const form = new FormData();
-        form.append("audio", blob, "kysymys.webm");
-        form.append("durationMs", String(durationMs));
-        if (language !== "auto") form.append("language", language);
+        // Koko keskusteluhistoria mukaan, jotta Claude muistaa aiemmat kysymykset.
+        // Historia vuorottelee user/assistant, joten parillinen leikkaus alkaa aina user-viestillä.
+        const history = withUser.slice(-(MAX_HISTORY + 1));
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ messages: history }),
+        });
+        const data: { reply?: string; language?: "fi" | "en" } = await res.json();
+        if (!res.ok || !data.reply) throw new Error("agent");
 
-        const res = await fetch("/api/voice-demo", { method: "POST", body: form });
-        const data = await res.json();
-
-        if (!data.ok) {
-          setErrorMessage(data.configured === false ? "not-configured" : (data.error ?? "processing-error"));
-          setStatus("error");
-          return;
-        }
-        if (!data.transcript) {
-          setErrorMessage("empty");
-          setStatus("error");
-          return;
-        }
-
-        setTurns((cur) => [
-          ...cur,
-          { role: "user", content: data.transcript },
-          { role: "assistant", content: data.reply ?? "—" },
-        ]);
-
-        if (data.audioUrl) {
-          setAudioUrl(data.audioUrl);
-          requestAnimationFrame(() => {
-            audioElRef.current?.play().catch(() => {
-              /* autoplay estetty — käyttäjä voi toistaa manuaalisesti */
-            });
-          });
-        }
+        const replyLang = data.language === "en" ? "en" : "fi";
+        updateTurns([...withUser, { role: "assistant", content: data.reply }]);
+        setLastReply({ text: data.reply, language: replyLang });
+        speak(data.reply, replyLang);
         setStatus("idle");
       } catch {
+        // Palautetaan historia ennalleen, jotta user/assistant-vuorottelu säilyy.
+        updateTurns(previous);
         setErrorMessage("processing-error");
         setStatus("error");
       }
     },
-    [language],
+    [speak],
   );
 
-  const stop = useCallback(() => {
-    if (stopTimerRef.current) clearTimeout(stopTimerRef.current);
-    const recorder = recorderRef.current;
-    if (!recorder || recorder.state === "inactive") return;
+  const clearTimers = () => {
+    for (const ref of [silenceTimerRef, maxTimerRef, levelTimerRef]) {
+      if (ref.current) clearTimeout(ref.current);
+      ref.current = null;
+    }
+  };
 
-    const durationMs = Date.now() - startedAtRef.current;
-    recorder.addEventListener(
-      "stop",
-      () => {
-        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" });
-        chunksRef.current = []; // vapauta viittaus heti — ei säilytystä
-        void send(blob, durationMs);
-      },
-      { once: true },
-    );
-    recorder.stop();
-  }, [send]);
+  // Ei AnalyserNodea (se vaatisi erillisen getUserMedia-virran) — pieni
+  // "sykäys" aina kun tunnistin tuottaa tulosta riittää visuaaliseksi palautteeksi.
+  const pulse = () => {
+    setLevel(0.45 + Math.random() * 0.55);
+    if (levelTimerRef.current) clearTimeout(levelTimerRef.current);
+    levelTimerRef.current = setTimeout(() => setLevel(0.15), 250);
+  };
 
-  useEffect(() => {
-    stopRef.current = stop;
-  }, [stop]);
+  /** Päättää puheenvuoron: pysäyttää tunnistuksen, onend lähettää tekstin. */
+  const finalize = useCallback(() => {
+    if (finalizingRef.current) return;
+    finalizingRef.current = true;
+    if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+    const rec = recognitionRef.current;
+    if (rec) rec.stop();
+  }, []);
 
-  const start = useCallback(async () => {
+  /** Debounce: jokainen uusi tulos nollaa hiljaisuusajastimen. */
+  const armSilenceTimer = useCallback(() => {
+    if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+    silenceTimerRef.current = setTimeout(finalize, SILENCE_TIMEOUT_MS);
+  }, [finalize]);
+
+  const start = useCallback(() => {
     setErrorMessage(null);
-    setAudioUrl(null);
-    setTurns([]);
-    if (!supported) {
+    setInterim("");
+    cancelSpeech(); // katkaistaan mahdollinen edellinen vastaus, ettei mikrofoni kuule sitä
+
+    const Ctor = getRecognitionCtor();
+    if (!supported || !Ctor) {
       setStatus("error");
       setErrorMessage("unsupported");
       return;
     }
-    if (configured === false) {
+
+    committedTextRef.current = "";
+    sessionTextRef.current = "";
+    finalizingRef.current = false;
+    errorRef.current = null;
+
+    const lang = BCP47[language === "en" ? "en" : "fi"]; // "auto" → fi-FI
+
+    const launch = (): boolean => {
+      const rec = new Ctor();
+      rec.lang = lang;
+      rec.interimResults = true;
+      // continuous: selain ei päätä puheenvuoroa ensimmäiseen taukoon —
+      // päättämisestä huolehtii oma SILENCE_TIMEOUT_MS-ajastimemme.
+      rec.continuous = true;
+      rec.maxAlternatives = 1;
+      sessionTextRef.current = "";
+
+      rec.onspeechstart = () => {
+        pulse();
+        if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current); // puhe jatkuu
+      };
+      rec.onresult = (e) => {
+        let text = "";
+        for (let i = 0; i < e.results.length; i++) text += e.results[i][0].transcript;
+        sessionTextRef.current = text.trim();
+        setInterim(joinText(committedTextRef.current, sessionTextRef.current));
+        pulse();
+        armSilenceTimer();
+      };
+      rec.onerror = (e) => {
+        if (e.error === "aborted" || e.error === "no-speech") return;
+        errorRef.current = FATAL_ERRORS[e.error] ?? "processing-error";
+      };
+      rec.onend = () => {
+        const collected = joinText(committedTextRef.current, sessionTextRef.current);
+
+        // Selain päätti istunnon itse (esim. Chromen sisäinen aikaraja) ennen kuin
+        // hiljaisuusraja täyttyi → jatketaan kuuntelua menettämättä tekstiä.
+        // (Jos mitään ei ole vielä sanottu, näytetään "en kuullut mitään".)
+        if (!finalizingRef.current && !errorRef.current && collected) {
+          committedTextRef.current = collected;
+          if (launch()) return;
+        }
+
+        clearTimers();
+        setLevel(0);
+        setInterim("");
+        recognitionRef.current = null;
+        finalizingRef.current = false;
+
+        if (collected) {
+          void send(collected);
+        } else {
+          setStatus("error");
+          setErrorMessage(errorRef.current ?? "empty");
+        }
+      };
+
+      try {
+        rec.start();
+      } catch {
+        return false;
+      }
+      recognitionRef.current = rec;
+      return true;
+    };
+
+    if (!launch()) {
       setStatus("error");
-      setErrorMessage("not-configured");
+      setErrorMessage("processing-error");
       return;
     }
+    setStatus("recording");
+    maxTimerRef.current = setTimeout(finalize, MAX_LISTEN_MS);
+  }, [supported, language, send, finalize, armSilenceTimer]);
 
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      streamRef.current = stream;
-
-      // Ääniaalto-indikaattori (AnalyserNode) — vain visuaalinen palaute, ei tallenneta.
-      const ctx = new AudioContext();
-      audioCtxRef.current = ctx;
-      const source = ctx.createMediaStreamSource(stream);
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 256;
-      source.connect(analyser);
-      const data = new Uint8Array(analyser.frequencyBinCount);
-      const tick = () => {
-        analyser.getByteTimeDomainData(data);
-        let sum = 0;
-        for (let i = 0; i < data.length; i++) {
-          const v = (data[i] - 128) / 128;
-          sum += v * v;
-        }
-        setLevel(Math.min(1, Math.sqrt(sum / data.length) * 4));
-        rafRef.current = requestAnimationFrame(tick);
-      };
-      tick();
-
-      const mimeType = pickMimeType();
-      const recorder = mimeType
-        ? new MediaRecorder(stream, { mimeType })
-        : new MediaRecorder(stream);
-      recorderRef.current = recorder;
-      chunksRef.current = [];
-
-      recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunksRef.current.push(e.data);
-      };
-      recorder.onstop = () => {
-        stopTracks();
-        cleanupAudioGraph();
-      };
-
-      recorder.start();
-      startedAtRef.current = Date.now();
-      setStatus("recording");
-
-      stopTimerRef.current = setTimeout(() => stopRef.current(), MAX_RECORD_MS);
-    } catch {
-      stopTracks();
-      cleanupAudioGraph();
-      setStatus("error");
-      setErrorMessage("permission-denied");
-    }
-  }, [supported, configured, stopTracks, cleanupAudioGraph]);
-
-  // Puhdistus, jos komponentti puretaan kesken nauhoituksen.
+  // Puhdistus, jos komponentti puretaan kesken kuuntelun / puheen.
   useEffect(() => {
     return () => {
-      if (stopTimerRef.current) clearTimeout(stopTimerRef.current);
-      if (recorderRef.current?.state === "recording") recorderRef.current.stop();
-      stopTracks();
-      cleanupAudioGraph();
+      clearTimers();
+      const rec = recognitionRef.current;
+      if (rec) {
+        rec.onend = null;
+        rec.abort();
+      }
+      cancelSpeech();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /** "Uusi keskustelu" — ainoa tapa (sivun uudelleenlatauksen lisäksi) nollata historia. */
+  const reset = useCallback(() => {
+    cancelSpeech();
+    updateTurns([]);
+    setLastReply(null);
+    setErrorMessage(null);
+    setStatus("idle");
+  }, []);
+
+  const replay = useCallback(() => {
+    if (lastReply) speak(lastReply.text, lastReply.language);
+  }, [lastReply, speak]);
 
   const dismissError = useCallback(() => {
     setStatus("idle");
@@ -230,17 +331,18 @@ export function useVoiceDemo() {
 
   return {
     supported,
-    configured,
     status,
     level,
     turns,
-    audioUrl,
+    interim,
+    canReplay: !!lastReply,
+    replay,
+    reset,
     errorMessage,
     language,
     setLanguage,
     start,
-    stop,
+    stop: finalize, // mikrofonin painallus kesken kuuntelun = "lähetä heti"
     dismissError,
-    audioElRef,
   };
 }
