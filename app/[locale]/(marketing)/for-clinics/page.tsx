@@ -43,11 +43,11 @@ export default async function ForClinicsPage() {
     who: t(`proof${n}Who` as "proof1Who"),
   }));
 
-  const clinics = [
-    t("clinicDental"),
-    t("clinicAesthetic"),
-    t("clinicHair"),
-    t("clinicPhysio"),
+  const clinics: { label: string; href?: "/esteettinen-hoito" | "/hiussiirto" | "/fysioterapia" }[] = [
+    { label: t("clinicDental") },
+    { label: t("clinicAesthetic"), href: "/esteettinen-hoito" },
+    { label: t("clinicHair"), href: "/hiussiirto" },
+    { label: t("clinicPhysio"), href: "/fysioterapia" },
   ];
 
   return (
@@ -71,7 +71,19 @@ export default async function ForClinicsPage() {
             </Link>
           </div>
           <p style={{ marginTop: "1.6rem", fontSize: "0.85rem", color: "var(--on-dark-muted)" }}>
-            {t("clinicsIntro")} {clinics.join(" · ")}
+            {t("clinicsIntro")}{" "}
+            {clinics.map((c, i) => (
+              <span key={c.label}>
+                {i > 0 && " · "}
+                {c.href ? (
+                  <Link href={c.href} style={{ color: "var(--on-dark-muted)", textDecoration: "underline" }}>
+                    {c.label}
+                  </Link>
+                ) : (
+                  c.label
+                )}
+              </span>
+            ))}
           </p>
         </div>
       </section>
