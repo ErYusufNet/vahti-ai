@@ -1897,3 +1897,45 @@
   color: var(--accent);
   font-weight: 600;
 }
+
+/* Tietoturvasivu: selkokielinen yhteenveto ennen teknisiä yksityiskohtia. */
+.mkt-section--tight {
+  padding-bottom: 0;
+}
+.mkt-security-summary h2 {
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+.mkt-security-summary ul {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.8rem;
+}
+.mkt-security-summary li {
+  display: flex;
+  gap: 0.7rem;
+  align-items: flex-start;
+  color: var(--muted);
+  font-size: 0.97rem;
+}
+.mkt-security-summary li svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  color: #047857;
+}
+.mkt-security-summary__contact {
+  margin-top: 1.1rem;
+  font-size: 0.93rem;
+}
+.mkt-security-summary__contact a {
+  color: var(--accent);
+  font-weight: 600;
+}
+.mkt-subproc__optional {
+  font-size: 0.82rem;
+  font-style: italic;
+}

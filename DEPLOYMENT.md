@@ -33,6 +33,15 @@ arkistoitu jokaisen kanssa, ja tarkista tietojen siirtoperuste EU:n ulkopuolelle
 | Anthropic | Claude API (tekstivastaukset) | tarkistettava |
 | Twilio | puhelut, SMS | tarkistettava |
 | Soniox | puheentunnistus + puhesynteesi | tarkistettava |
+| Meta (WhatsApp Business) | WhatsApp-integraatio — vain, jos klinikka ottaa käyttöön | tarkistettava |
+| Google (Calendar) | Kalenteri-integraatio — vain, jos klinikka ottaa käyttöön | tarkistettava |
+| Resend | sähköposti-integraatio — vain, jos klinikka ottaa käyttöön | tarkistettava |
+| OpenAI / Voyage AI | upotukset (embeddings) tiedonhakuun — vain, jos klinikka ottaa käyttöön | tarkistettava |
+| Hosting-palveluntarjoaja | sovelluksen ja tietokannan isännöinti — nimi täydennetään, kun palvelu on valittu (ks. kohta 1) | tarkistettava |
+
+_Lista on peräisin `components/marketing/SecurityPage.tsx`:n `SUBPROCESSORS`-vakiosta
+(sama data näkyy julkisilla /tietoturva ja /security-sivuilla) — jos toinen muuttuu,
+päivitä myös toinen, ettei tietoturvasivun lupaus ja tämä tiedosto eroa toisistaan._
 
 ## 4. Tietojen säilytys
 
@@ -40,7 +49,38 @@ arkistoitu jokaisen kanssa, ja tarkista tietojen siirtoperuste EU:n ulkopuolelle
 - Aja ensin kuivaharjoitus: `POST /api/admin/retention` (admin, oletuksena dryRun).
 - Automaattinen yöajo vasta kun yllä on tarkistettu: `ENABLE_RETENTION_CRON=true`.
 
-## 5. Tietokantamuutokset
+## 5. Ylläpitäjän pääsy (superadmin)
 
-Tämän muutoksen myötä skeemaan tuli `AuditLog`-taulu ja `anonymizedAt`-kentät:
+- Superadmin-rooli annetaan vain tietokannassa:
+  `UPDATE "Kullanici" SET rol = 'superadmin' WHERE email = '...';`
+- Klinikoiden välinen pääsy vain `lib/admin-access.ts`:n kautta → kirjataan
+  `AdminAccessLog`-tauluun; historia: `/fi/admin/access-log`.
+- **Suora tietokantapääsy (psql, Prisma Studio, tietokantapalvelun konsoli) ei
+  kirjaudu automaattisesti.** Se kirjataan käsin samaan tauluun heti pääsyn jälkeen:
+
+  ```
+  node scripts/log-manual-db-access.js --email=<superadmin> --klinik=<id|all> \
+    --action="psql: tukipyyntö #123" --reason="..."
+  ```
+
+  Käsin kirjatut rivit erottuvat `path = "manual:cli"` -arvolla ja näkyvät
+  pääsylokissa merkinnällä "Käsin kirjattu suora tietokantapääsy".
+- Tietoturvasivu lupaa lokin hallintatyökalun kautta tapahtuvalle pääsylle ja
+  käsin kirjatulle suoralle pääsylle — lupaus pitää vain, jos alla olevat kohdat
+  ovat voimassa.
+
+**Ennen tuotantoa:**
+
+- [ ] **Rajaa suora pääsy tuotantokantaan verkkotasolla**: vain tietyt IP-osoitteet,
+  bastion-palvelin tai VPN; ei julkista pääsyä tietokantaportiin.
+  _Palveluntarjoajakohtaiset vaiheet täydennetään, kun palvelin- ja
+  tietokantapalvelu on valittu (ks. kohta 1)._
+- [ ] **Tee käsikirjauksesta pakollinen**: jokaisen suoran tuotantokantapääsyn
+  jälkeen ajetaan `scripts/log-manual-db-access.js`. Kirjaa sääntö tiimin
+  ohjeisiin, ja käy pääsyloki läpi säännöllisesti (esim. kuukausittain)
+  verraten tietokantapalvelun omiin yhteyslokeihin, jos palvelu tarjoaa niitä.
+
+## 6. Tietokantamuutokset
+
+Skeemaan on tullut `AuditLog`- ja `AdminAccessLog`-taulut sekä `anonymizedAt`-kentät:
 aja `npm run db:push` (tai migraatio) ennen uuden version käynnistystä.

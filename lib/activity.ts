@@ -55,6 +55,8 @@ function kanavaLabel(kanal: string): string {
 export async function listRecentActivity(opts?: {
   types?: ActivityType[];
   limit?: number;
+  /** Vain ylläpidon kautta (lib/admin-access.ts, pääsy kirjataan). Oletus: käyttäjän oma klinikka. */
+  klinikId?: string;
 }): Promise<{ rows: ActivityRow[]; backend: "db" | "mock" }> {
   const limit = opts?.limit ?? 20;
   const want = opts?.types;
@@ -64,7 +66,7 @@ export async function listRecentActivity(opts?: {
     const rows = await withDb<ActivityRow[]>(
       async (db) => {
         // Vain kirjautuneen käyttäjän oma klinikka (monivuokralaisuus).
-        const klinikId = await currentKlinikId();
+        const klinikId = opts?.klinikId ?? (await currentKlinikId());
         if (!klinikId) return [];
         const klinik = { id: klinikId };
 

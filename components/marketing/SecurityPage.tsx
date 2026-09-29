@@ -7,6 +7,8 @@ import {
   IconUserCheck,
   IconArchive,
   IconFileCheck,
+  IconCheck,
+  IconShieldCheck,
 } from "@/components/marketing/icons";
 
 export const SECURITY_CONTACT_EMAIL = "hei@vahti.ai";
@@ -25,13 +27,27 @@ const SAFEGUARDS: { key: string; Icon: typeof IconLock; status: Status }[] = [
   { key: "rbac", Icon: IconUserCheck, status: "live" },
   { key: "retention", Icon: IconArchive, status: "rollout" },
   { key: "audit", Icon: IconFileCheck, status: "live" },
+  { key: "adminLog", Icon: IconShieldCheck, status: "live" },
 ];
 
-const SUBPROCESSORS: { name: string; key: string; dpa: Status }[] = [
+/**
+ * KAIKKI palvelut, joille potilastietoja voi päätyä — yhteenvetolohkon lupaus
+ * "ei muille kolmansille osapuolille" pitää paikkansa vain, jos lista on täydellinen.
+ * Lisää tänne jokainen uusi integraatio, joka käsittelee potilas- tai viestidataa.
+ * `optional` = käytössä vain, jos klinikka ottaa integraation käyttöön.
+ */
+const SUBPROCESSORS: { name: string; key: string; dpa: Status; optional?: boolean }[] = [
   { name: "Anthropic", key: "subAnthropicUse", dpa: "progress" },
   { name: "Twilio", key: "subTwilioUse", dpa: "progress" },
   { name: "Soniox", key: "subSonioxUse", dpa: "progress" },
+  { name: "Meta (WhatsApp Business)", key: "subMetaUse", dpa: "progress", optional: true },
+  { name: "Google (Calendar)", key: "subGoogleUse", dpa: "progress", optional: true },
+  { name: "Resend", key: "subResendUse", dpa: "progress", optional: true },
+  { name: "OpenAI / Voyage AI", key: "subEmbeddingsUse", dpa: "progress", optional: true },
+  { name: "hostingName", key: "subHostingUse", dpa: "planned" },
 ];
+
+const SUMMARY_POINTS = ["summary1", "summary2", "summary4", "summary3"] as const;
 
 const STATUS_LABEL: Record<Status, string> = {
   live: "statusLive",
@@ -59,6 +75,28 @@ export async function SecurityPage() {
           </span>
           <h1 style={{ fontSize: "clamp(2rem, 4.5vw, 3rem)" }}>{t("title")}</h1>
           <p className="mkt-hero__sub">{t("subtitle")}</p>
+        </div>
+      </section>
+
+      {/* Yhteenveto selkokielellä ennen teknisiä yksityiskohtia */}
+      <section className="mkt-section mkt-section--tight">
+        <div className="mkt-shell mkt-shell--narrow">
+          <Reveal className="mkt-card mkt-security-summary">
+            <h2>{t("summaryTitle")}</h2>
+            <ul>
+              {SUMMARY_POINTS.map((k) => (
+                <li key={k}>
+                  <IconCheck aria-hidden />
+                  <span>{t(k)}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mkt-security-summary__contact">
+              {t.rich("summaryContact", {
+                email: (chunks) => <a href={`mailto:${SECURITY_CONTACT_EMAIL}`}>{chunks}</a>,
+              })}
+            </p>
+          </Reveal>
         </div>
       </section>
 
@@ -116,10 +154,11 @@ export async function SecurityPage() {
             <p className="mkt-section__sub">{t("subSubtitle")}</p>
           </Reveal>
           <div className="mkt-cards mkt-cards--3">
-            {SUBPROCESSORS.map(({ name, key, dpa }, i) => (
-              <Reveal key={name} delay={i * 70} className="mkt-card">
-                <h3>{name}</h3>
+            {SUBPROCESSORS.map(({ name, key, dpa, optional }, i) => (
+              <Reveal key={name} delay={(i % 3) * 70} className="mkt-card">
+                <h3>{name === "hostingName" ? t("subHostingName") : name}</h3>
                 <p>{t(key)}</p>
+                {optional && <p className="mkt-subproc__optional">{t("subOptional")}</p>}
                 <p className="mkt-subproc__dpa">
                   {t("subDpa")}: {pill(dpa)}
                 </p>

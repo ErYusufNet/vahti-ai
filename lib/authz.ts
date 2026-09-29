@@ -15,7 +15,13 @@ import { isDbAvailable } from "./db";
 import { prisma } from "./prisma";
 import { clinic as MOCK_CLINIC } from "./mock/data";
 
-export type Role = "admin" | "staff";
+/**
+ * "superadmin" = Vahti AI:n ylläpito. EI ole klinikan admin: ei läpäise
+ * requireUser({ role: "admin" }) -tarkistusta eikä näe klinikan dataa tavallisten
+ * reittien kautta. Klinikoiden välinen pääsy vain lib/admin-access.ts:n kautta,
+ * joka kirjaa jokaisen pääsyn AdminAccessLog-tauluun.
+ */
+export type Role = "admin" | "staff" | "superadmin";
 
 export type AuthContext = {
   userId: string;
@@ -26,8 +32,9 @@ export type AuthContext = {
   demo: boolean;
 };
 
-/** Vanhat rooliarvot ("omistaja", "uye", ...) → admin | staff. */
+/** Vanhat rooliarvot ("omistaja", "uye", ...) → admin | staff; "superadmin" sellaisenaan. */
 export function normalizeRole(rol: string | null | undefined): Role {
+  if (rol === "superadmin") return "superadmin";
   return rol === "admin" || rol === "omistaja" ? "admin" : "staff";
 }
 

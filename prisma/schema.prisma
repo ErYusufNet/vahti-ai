@@ -41,6 +41,7 @@ model Klinik {
   jonotuslista    Waitlist[]
   aukioloajat     BusinessHours[]
   auditLogs       AuditLog[]
+  adminAccessLogs AdminAccessLog[]
 }
 
 /// GÖREV A — selaimen puhelu-widgetistä jätetty yhteydenottopyyntö.
@@ -72,8 +73,11 @@ model Kullanici {
   klinikId     String?
   ad           String
   email        String   @unique
-  // Rooli: "admin" (klinikan pääkäyttäjä) | "staff" (henkilökunta). Vanhat arvot
-  // "omistaja" → admin ja "uye" → staff tulkitaan lib/authz.ts:ssä (normalizeRole).
+  // Rooli: "admin" (klinikan pääkäyttäjä) | "staff" (henkilökunta) | "superadmin"
+  // (Vahti AI:n ylläpito — ainoa rooli, joka näkee klinikoiden välistä dataa, ja
+  // jokainen tällainen pääsy kirjataan AdminAccessLog-tauluun). Superadmin-rooli
+  // annetaan vain suoraan tietokannassa. Vanhat arvot "omistaja" → admin ja
+  // "uye" → staff tulkitaan lib/authz.ts:ssä (normalizeRole).
   rol          String   @default("staff")
   passwordHash String? // bcrypt-tiiviste (Credentials-kirjautuminen)
   createdAt    DateTime @default(now())
@@ -263,4 +267,26 @@ model AuditLog {
 
   @@index([klinikId, createdAt])
   @@index([entity, entityId])
+}
+
+/// Ylläpitäjän (superadmin) pääsyloki: kuka Vahti AI:n tiimistä katsoi tai muutti
+/// minkä klinikan tietoja, milloin ja miksi. Erillään AuditLogista, jotta klinikalle
+/// voidaan näyttää juuri tämä historia ("kuka meidän tietojamme katsoi").
+/// Kirjoitetaan AINA ennen kuin data palautetaan (lib/admin-access.ts).
+model AdminAccessLog {
+  id              String   @id @default(cuid())
+  superadminId    String
+  superadminEmail String
+  klinikId        String? // null = kaikkia klinikoita koskeva näkymä (esim. klinikkalista)
+  action          String // esim. "clinic.activity.view", "clinics.list"
+  reason          String? // esim. "tukipyyntö #123", "vianselvitys"
+  path            String // pyydetty reitti
+  detail          Json     @default("{}")
+  createdAt       DateTime @default(now())
+
+  // SetNull: loki säilyy, vaikka klinikka poistettaisiin.
+  klinik Klinik? @relation(fields: [klinikId], references: [id], onDelete: SetNull)
+
+  @@index([klinikId, createdAt])
+  @@index([superadminId, createdAt])
 }
