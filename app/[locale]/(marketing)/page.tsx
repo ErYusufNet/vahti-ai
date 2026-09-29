@@ -151,20 +151,25 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* 4.6 — "SOITA MINULLE" -DEMO (Görev I, Twilio-lähtevä puhelu / mock) */}
-      <section className="mkt-section mkt-calc" style={{ paddingTop: "2.6rem" }}>
-        <div className="mkt-shell mkt-shell--narrow">
-          <Reveal className="mkt-section__head mkt-section__head--center">
-            <h2>{t("callMe.title")}</h2>
-            <p className="mkt-section__sub" style={{ color: "var(--on-dark-muted)" }}>
-              {t("callMe.subtitle")}
-            </p>
-          </Reveal>
-          <Reveal>
-            <CallMeWidget configured={isTwilioConfigured()} />
-          </Reveal>
-        </div>
-      </section>
+      {/* 4.6 — "SOITA MINULLE" -DEMO (Görev I, Twilio-lähtevä puhelu / mock).
+          Piilotettu julkiselta sivulta, kunnes Twilio on oikeasti konfiguroitu —
+          ei poistettu, palautuu näkyviin itsestään heti kun isTwilioConfigured()
+          palauttaa true:n (ei tarvitse muuttaa tätä tiedostoa uudelleen silloin). */}
+      {isTwilioConfigured() && (
+        <section className="mkt-section mkt-calc" style={{ paddingTop: "2.6rem" }}>
+          <div className="mkt-shell mkt-shell--narrow">
+            <Reveal className="mkt-section__head mkt-section__head--center">
+              <h2>{t("callMe.title")}</h2>
+              <p className="mkt-section__sub" style={{ color: "var(--on-dark-muted)" }}>
+                {t("callMe.subtitle")}
+              </p>
+            </Reveal>
+            <Reveal>
+              <CallMeWidget configured={isTwilioConfigured()} />
+            </Reveal>
+          </div>
+        </section>
+      )}
 
       {/* 5 — KANAVAT */}
       <section className="mkt-section" id="channels" style={{ background: "#eef2f7" }}>
