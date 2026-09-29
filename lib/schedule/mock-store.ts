@@ -87,6 +87,19 @@ export function listMockBookings(date: string): MockBooking[] {
   return store.get(date)!;
 }
 
+/** Kaikki muistissa olevat demovaraukset (vain jo avatut päivät — agentin varaukset ovat aina mukana). */
+export function allMockBookings(): MockBooking[] {
+  return [...store.values()].flat();
+}
+
+/** Peruu demovarauksen (tila → peruttu). Palauttaa false, jos ei löydy tai ei ole aktiivinen. */
+export function cancelMockBooking(id: string): boolean {
+  const b = allMockBookings().find((x) => x.id === id);
+  if (!b || (b.tila !== "varattu" && b.tila !== "jonosta")) return false;
+  b.tila = "peruttu";
+  return true;
+}
+
 export function addMockBooking(b: Omit<MockBooking, "id">): MockBooking {
   const list = listMockBookings(b.date);
   const booking = { ...b, id: `mock_${b.date}_new_${list.length}` };

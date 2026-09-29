@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { anthropicKey, env } from "@/lib/env";
 import { buildSystemPrompt } from "./knowledge";
-import { AGENT_TOOLS, runTool } from "./tools";
+import { AGENT_TOOLS, runTool, type ToolContext } from "./tools";
 import type { AvailabilityResult } from "@/lib/schedule/availability";
 import { addDays, isoWeekday, todayInHelsinki } from "@/lib/schedule/time";
 
@@ -42,10 +42,15 @@ const MAX_TOOL_ROUNDS = 6;
 /**
  * Aja agentti. Enintään MAX_TOOL_ROUNDS tool-kierrosta. Ilman toimivaa ANTHROPIC_API_KEY:tä
  * palautetaan sääntöpohjainen mock-vastaus, jotta järjestelmä toimii ilman avainta.
+ *
+ * `context` välitetään sellaisenaan työkaluille (runTool). `verifiedPhone` annetaan VAIN
+ * kanavista, joissa numero on vahvistettu (Twilio-puhelu, WhatsApp) — ks. ToolContext.
+ * Kieli tunnistetaan viestistä, ellei kutsuja anna sitä.
  */
-export async function runAgent(messages: ChatMsg[]): Promise<AgentResult> {
+export async function runAgent(messages: ChatMsg[], context: ToolContext = {}): Promise<AgentResult> {
   const lastUser = [...messages].reverse().find((m) => m.role === "user");
-  const language = detectLanguage(lastUser?.content ?? "");
+  const language = context.language ?? detectLanguage(lastUser?.content ?? "");
+  const toolCtx: ToolContext = { ...context, language };
 
   if (!anthropicKey()) {
     return {
@@ -55,7 +60,7 @@ export async function runAgent(messages: ChatMsg[]): Promise<AgentResult> {
   }
 
   try {
-    return await runLiveAgent(messages, language, lastUser?.content ?? "");
+    return await runLiveAgent(messages, toolCtx, lastUser?.content ?? "");
   } catch (err) {
     console.error("[agent] live-kutsu epäonnistui, siirrytään mock-tilaan:", err);
     return {
@@ -84,9 +89,11 @@ export async function runAgentStream(
   messages: ChatMsg[],
   handlers: AgentStreamHandlers,
   model: string = MODEL,
+  context: ToolContext = {},
 ): Promise<AgentResult> {
   const lastUser = [...messages].reverse().find((m) => m.role === "user");
-  const language = detectLanguage(lastUser?.content ?? "");
+  const language = context.language ?? detectLanguage(lastUser?.content ?? "");
+  const toolCtx: ToolContext = { ...context, language };
 
   const mock = async (note: string) => {
     const result = await mockAgentReply(lastUser?.content ?? "", language);
@@ -100,7 +107,7 @@ export async function runAgentStream(
   let emitted = false;
   handlers.onStart?.({ language, mode: "live" });
   try {
-    return await runLiveAgent(messages, language, lastUser?.content ?? "", model, {
+    return await runLiveAgent(messages, toolCtx, lastUser?.content ?? "", model, {
       ...handlers,
       onText: (d) => {
         emitted = true;
@@ -116,14 +123,14 @@ export async function runAgentStream(
 
 async function runLiveAgent(
   messages: ChatMsg[],
-  language: "fi" | "en",
+  toolCtx: ToolContext,
   lastUserText: string,
   model: string = MODEL,
   handlers: AgentStreamHandlers = {},
 ): Promise<AgentResult> {
   const client = new Anthropic({ apiKey: anthropicKey() });
   // Görev 7: system prompt sisältää vain kysymykseen osuvat tietopalat (RAG).
-  const system = await buildSystemPrompt(lastUserText);
+  const system = await buildSystemPrompt(lastUserText, { phoneVerified: !!toolCtx.verifiedPhone });
   const toolCalls: AgentResult["toolCalls"] = [];
 
   const apiMessages: Anthropic.MessageParam[] = messages.map((m) => ({
@@ -164,7 +171,7 @@ async function runLiveAgent(
     const toolResults: Anthropic.ToolResultBlockParam[] = [];
     for (const block of response.content) {
       if (block.type === "tool_use") {
-        const result = await runTool(block.name, block.input);
+        const result = await runTool(block.name, block.input, toolCtx);
         toolCalls.push({ name: block.name, input: block.input, result });
         toolResults.push({
           type: "tool_result",
@@ -184,7 +191,7 @@ async function runLiveAgent(
     .join("\n")
     .trim();
 
-  return { reply, language, toolCalls, mode: "live", model: response.model };
+  return { reply, language: toolCtx.language ?? "fi", toolCalls, mode: "live", model: response.model };
 }
 
 const FI_WEEKDAYS = ["maanantai", "tiistai", "keskiviikko", "torstai", "perjantai", "lauantai", "sunnuntai"];

@@ -1043,5 +1043,24 @@
     "empty": "No recorded access.",
     "truncated": "Showing the {count} most recent rows.",
     "noDb": "Database unavailable — the log cannot be shown."
+  },
+  "CancelAppointment": {
+    "title": "Cancel appointment",
+    "clinic": "Clinic",
+    "service": "Treatment",
+    "time": "Time",
+    "notValid": "This appointment is no longer valid — it has already been cancelled, has passed, or cannot be found. Questions? Please contact the clinic.",
+    "last4Label": "Last four digits of your phone number",
+    "last4Hint": "This confirms that the cancellation is made by the person who booked the appointment.",
+    "continue": "Continue",
+    "confirmQuestion": "Are you sure you want to cancel this appointment?",
+    "confirm": "Yes, cancel appointment",
+    "back": "Back",
+    "cancelling": "Cancelling…",
+    "success": "Your appointment has been cancelled. Thank you for letting us know!",
+    "errInvalid": "The details don't match. Please check the number and try again.",
+    "errNotFound": "This appointment can no longer be cancelled. Please contact the clinic if needed.",
+    "errRateLimited": "Too many attempts. Please try again later or contact the clinic.",
+    "errGeneric": "Something went wrong. Please try again in a moment."
   }
 }

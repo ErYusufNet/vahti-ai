@@ -1,12 +1,17 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { createCalendarEvent } from "@/lib/integrations/google-calendar";
-import { withDb } from "@/lib/db";
+import { withDb, isDbAvailable } from "@/lib/db";
+import { prisma } from "@/lib/prisma";
 import { clinic as MOCK_CLINIC } from "@/lib/mock/data";
 import { sendAppointmentEmail } from "@/lib/notify/email";
-import { sendAppointmentSms } from "@/lib/notify/sms";
+import { sendAppointmentSms, sendPatientAppointmentSms } from "@/lib/notify/sms";
+import { env } from "@/lib/env";
 import { formatFiDate } from "@/lib/format";
 import { bookAppointment, checkAvailability } from "@/lib/schedule/availability";
-import { helsinkiToUtc } from "@/lib/schedule/time";
+import { addDays, helsinkiToUtc, toHelsinki, todayInHelsinki } from "@/lib/schedule/time";
+import { allMockBookings, cancelMockBooking } from "@/lib/schedule/mock-store";
+import { cancelAndFillFromWaitlist } from "@/lib/waitlist";
+import { phoneKey, samePhone } from "@/lib/phone";
 import { currentKlinikId } from "@/lib/authz";
 import { writeAudit } from "@/lib/audit";
 
@@ -76,6 +81,41 @@ export const AGENT_TOOLS: Anthropic.Tool[] = [
       required: ["patientName", "phone", "date", "time", "serviceType"],
     },
   },
+  {
+    name: "cancel_appointment",
+    description:
+      "Peruu potilaan tulevan ajanvarauksen. TOIMII VAIN puhelu- ja WhatsApp-kanavalla, joissa potilaan " +
+      "numero on operaattorin/Metan vahvistama — työkalu käyttää AINA sitä numeroa, ei keskustelussa " +
+      "mainittua. Verkkosivun chatissa työkalu palauttaa `error: \"channel-unverified\"` eikä peru mitään: " +
+      "ohjaa potilas silloin ajanvarauksen vahvistustekstiviestin peruutuslinkkiin (tai soittamaan klinikalle). " +
+      "KAKSI VAIHETTA: kutsu ensin ILMAN `confirm`-kenttää → työkalu EI peru mitään vaan palauttaa " +
+      "`needs_confirmation: true` ja ajan tiedot: lue aika potilaalle ja kysy, perutaanko se. Kutsu " +
+      "uudelleen `confirm: true` ja sama `appointment_id` VASTA kun potilas on uudessa viestissään vastannut " +
+      "myöntävästi — älä koskaan samassa vuorossa. " +
+      "Tulos: `ok: true` = aika peruttu (kerro potilaalle peruttu aika). `ok: false` ja `needs_choice: true` " +
+      "= samalla numerolla on useita tulevia aikoja: MITÄÄN EI peruttu — lue `matches`-lista potilaalle, " +
+      "kysy mikä peruutetaan ja kutsu uudelleen `appointment_id`:llä (tai `date`:lla). Muu `ok: false` = " +
+      "aikaa ei löytynyt tai kanava ei ole vahvistettu: kerro `viesti`/`error`-kentän mukaisesti.",
+    input_schema: {
+      type: "object",
+      properties: {
+        phone: {
+          type: "string",
+          description: "Valinnainen, EI käytetä etsintään: vahvistetuilla kanavilla käytetään aina soittajan/lähettäjän numeroa",
+        },
+        date: { type: "string", description: "Valinnainen: peruttavan ajan päivä YYYY-MM-DD, jos potilaalla on useita aikoja" },
+        appointment_id: {
+          type: "string",
+          description: "Valinnainen: id `matches`-listasta tai edellisestä vahvistuspyynnöstä",
+        },
+        confirm: {
+          type: "boolean",
+          description: "true VAIN kun potilas on juuri vahvistanut juuri tämän ajan perumisen",
+        },
+      },
+      required: [],
+    },
+  },
 ];
 
 type CheckInput = { date: string; time?: string; time_range?: string; duration_minutes?: number };
@@ -88,7 +128,18 @@ type CreateInput = {
   duration_minutes?: number;
 };
 
-export async function runTool(name: string, input: unknown): Promise<unknown> {
+type CancelInput = { phone?: string; date?: string; appointment_id?: string; confirm?: boolean };
+
+/**
+ * Keskustelun tiedot, joita työkalut tarvitsevat. Välitetään runAgent → runTool.
+ *  - language: potilaan kieli (tekstiviestit, peruutuslinkin kieli)
+ *  - verifiedPhone: kanavan VAHVISTAMA potilaan numero — Twilion soittajan numero tai
+ *    WhatsAppin lähettäjä. Verkkochatissa ja selaimen äänidemossa aina tyhjä: siellä
+ *    numero on vain potilaan sanoma, eikä sen perusteella saa perua aikoja.
+ */
+export type ToolContext = { language?: "fi" | "en"; verifiedPhone?: string | null };
+
+export async function runTool(name: string, input: unknown, ctx: ToolContext = {}): Promise<unknown> {
   switch (name) {
     case "check_availability": {
       const i = (input ?? {}) as CheckInput;
@@ -100,13 +151,15 @@ export async function runTool(name: string, input: unknown): Promise<unknown> {
       });
     }
     case "create_appointment":
-      return createAppointment((input ?? {}) as CreateInput);
+      return createAppointment((input ?? {}) as CreateInput, ctx);
+    case "cancel_appointment":
+      return cancelAppointmentTool((input ?? {}) as CancelInput, ctx);
     default:
       return { ok: false, error: `Tuntematon työkalu: ${name}` };
   }
 }
 
-async function createAppointment(input: CreateInput) {
+async function createAppointment(input: CreateInput, ctx: ToolContext = {}) {
   // 1) Varaus kalenteriin — vain jos aika on yhä vapaa.
   const booking = await bookAppointment({
     patientName: input.patientName,
@@ -148,12 +201,12 @@ async function createAppointment(input: CreateInput) {
       const id = await currentKlinikId();
       const klinik = id ? await db.klinik.findUnique({ where: { id } }) : null;
       return klinik
-        ? { email: klinik.notificationEmail || klinik.email, phone: klinik.notificationPhone }
+        ? { email: klinik.notificationEmail || klinik.email, phone: klinik.notificationPhone, nimi: klinik.ad }
         : null;
     },
     null,
     "notifyTargets",
-  ) ?? { email: MOCK_CLINIC.email as string | null, phone: null as string | null };
+  ) ?? { email: MOCK_CLINIC.email as string | null, phone: null as string | null, nimi: MOCK_CLINIC.ad };
 
   const paivaFmt = formatFiDate(booking.date);
   if (notifyTargets.email) {
@@ -175,7 +228,23 @@ async function createAppointment(input: CreateInput) {
     });
   }
 
-  console.log("[tool:create_appointment]", { ...booking, event: event.mode });
+  // 4) Vahvistus POTILAALLE (klinikan ilmoitusten lisäksi): yhteenveto + peruutuslinkki.
+  //    Vain oikealle (DB-)varaukselle — demovarauksen id:tä linkki ei löytäisi.
+  let potilasSms: { sent: boolean; error?: string } = { sent: false };
+  if (booking.backend === "db") {
+    const locale = ctx.language === "en" ? "en" : "fi";
+    potilasSms = await sendPatientAppointmentSms({
+      to: input.phone,
+      klinikNimi: notifyTargets.nimi,
+      palvelu: booking.serviceType,
+      paiva: paivaFmt,
+      kellonaika: booking.time,
+      cancelUrl: `${env.appBaseUrl()}/${locale}/randevu/peru/${booking.appointmentId}`,
+      language: locale,
+    });
+  }
+
+  console.log("[tool:create_appointment]", { ...booking, event: event.mode, potilasSms: potilasSms.sent });
 
   return {
     ok: true,
@@ -187,6 +256,148 @@ async function createAppointment(input: CreateInput) {
     serviceType: booking.serviceType,
     patientName: booking.patientName,
     kalenteri: event.mode, // "google" = viety oikeaan kalenteriin, "mock" = demo
+    vahvistusSms: potilasSms.sent, // true = potilaalle lähti vahvistus + peruutuslinkki
     viesti: `Ajanvaraus vahvistettu: ${booking.serviceType} ${booking.date} klo ${booking.time}.`,
+  };
+}
+
+/** Vahvistamaton kanava (verkkochat, selaimen äänidemo): ei peruta mitään. */
+const CHANNEL_UNVERIFIED = {
+  ok: false,
+  error: "channel-unverified",
+  viesti:
+    "Tässä kanavassa potilaan henkilöllisyyttä ei voi varmistaa, joten aikaa EI peruttu. Ohjaa potilas " +
+    "käyttämään ajanvarauksen vahvistustekstiviestissä olevaa peruutuslinkkiä; jos viestiä ei tullut, " +
+    "pyydä häntä soittamaan klinikalle.",
+} as const;
+
+/** Vaihe 1 / 2: löydetty yksi aika, mutta sitä ei peruta ennen potilaan vahvistusta. */
+function needsConfirmation(a: { id: string; date: string; time: string; serviceType: string }) {
+  return {
+    ok: false,
+    needs_confirmation: true,
+    appointment: a,
+    viesti:
+      `Aikaa EI ole vielä peruttu. Kerro potilaalle aika (${a.serviceType} ${a.date} klo ${a.time}) ja kysy, ` +
+      `perutaanko se. Kun potilas vastaa kyllä, kutsu cancel_appointment uudelleen: appointment_id "${a.id}", confirm: true.`,
+  };
+}
+
+const NOT_FOUND =
+  "Tällä puhelinnumerolla ei löytynyt tulevaa ajanvarausta. Tarkista potilaalta numero, jolla aika " +
+  "varattiin, tai ohjaa hänet soittamaan klinikalle.";
+
+/**
+ * cancel_appointment: etsii klinikan tulevat aktiiviset ajat potilaan numerolla ja peruu
+ * VAIN yksiselitteisen osuman (cancelAndFillFromWaitlist → vapautunut aika täytetään
+ * jonosta). Klinikka ratkaistaan samoin kuin create_appointmentissa (currentKlinikId).
+ *
+ * Tietosuoja: tulos ei sisällä varaajan eikä jonosta aikaan siirtyneen potilaan nimeä —
+ * pelkän numeron tietäjälle ei paljasteta henkilötietoja.
+ */
+async function cancelAppointmentTool(input: CancelInput, ctx: ToolContext) {
+  // Vain kanavan vahvistama numero kelpaa. input.phone jätetään tarkoituksella
+  // huomiotta: sen voi sanoa kuka tahansa (tai malli voi keksiä sen).
+  const verified = ctx.verifiedPhone && phoneKey(ctx.verifiedPhone).length >= 6 ? ctx.verifiedPhone : null;
+  if (!verified) return CHANNEL_UNVERIFIED;
+  const phone = verified;
+
+  if (input.date && !/^\d{4}-\d{2}-\d{2}$/.test(input.date)) {
+    return { ok: false, error: "Päivämäärän muoto on YYYY-MM-DD." };
+  }
+  if (!(await isDbAvailable())) return cancelMockAppointment(input, phone);
+
+  const klinikId = await currentKlinikId();
+  if (!klinikId) return { ok: false, error: NOT_FOUND };
+
+  const now = new Date();
+  const from = input.date ? helsinkiToUtc(input.date, "00:00") : now;
+  const to = input.date ? helsinkiToUtc(addDays(input.date, 1), "00:00") : undefined;
+  const candidates = await prisma.appointment.findMany({
+    where: {
+      klinikId,
+      tila: { in: ["varattu", "jonosta"] },
+      alkaa: { gte: from < now ? now : from, ...(to ? { lt: to } : {}) },
+      ...(input.appointment_id ? { id: input.appointment_id } : {}),
+    },
+    orderBy: { alkaa: "asc" },
+    take: 1000,
+  });
+  // Numero voi olla tallennettu eri muodossa; jonosta täytetyillä ajoilla vain yhteystieto.
+  const matches = candidates.filter((a) => samePhone(phone, a.puhelin) || samePhone(phone, a.yhteystieto));
+
+  if (matches.length === 0) return { ok: false, error: NOT_FOUND };
+
+  const summary = (a: (typeof matches)[number]) => {
+    const h = toHelsinki(a.alkaa);
+    return { id: a.id, date: h.date, time: h.time, serviceType: a.palvelu };
+  };
+  if (matches.length > 1) {
+    return {
+      ok: false,
+      needs_choice: true,
+      matches: matches.map(summary),
+      viesti: "Samalla numerolla on useita tulevia aikoja — mitään ei peruttu. Kysy potilaalta, minkä ajan hän haluaa perua.",
+    };
+  }
+
+  const appt = matches[0];
+  if (input.confirm !== true) {
+    // Vaihe 1: ei peruta vielä — potilaan on vahvistettava juuri tämä aika.
+    return needsConfirmation(summary(appt));
+  }
+  const result = await cancelAndFillFromWaitlist(appt.id, klinikId);
+  if (!result) return { ok: false, error: NOT_FOUND }; // ehdittiin juuri perua / muuttui välissä
+
+  const cancelled = summary(appt);
+  await writeAudit({
+    action: "appointment.cancel",
+    entity: "appointment",
+    entityId: appt.id,
+    klinikId,
+    detail: { date: cancelled.date, time: cancelled.time, palvelu: appt.palvelu, lahde: "agent", waitlistFilled: !!result.filled },
+  });
+  console.log("[tool:cancel_appointment]", { id: appt.id, waitlistFilled: !!result.filled });
+
+  return {
+    ok: true,
+    cancelled: { date: cancelled.date, time: cancelled.time, serviceType: cancelled.serviceType },
+    waitlistFilled: !!result.filled, // vapautunut aika annettiin jonossa olevalle (ei nimeä)
+    viesti: `Aika peruttu: ${cancelled.serviceType} ${cancelled.date} klo ${cancelled.time}.`,
+  };
+}
+
+/** Demotila (ei tietokantaa): sama logiikka muistissa olevaan demovarauskirjaan, ei jonotäyttöä. */
+function cancelMockAppointment(input: CancelInput, phone: string) {
+  const today = todayInHelsinki();
+  const matches = allMockBookings().filter(
+    (b) =>
+      (b.tila === "varattu" || b.tila === "jonosta") &&
+      b.date >= today &&
+      (!input.date || b.date === input.date) &&
+      (!input.appointment_id || b.id === input.appointment_id) &&
+      samePhone(phone, b.puhelin),
+  );
+  if (matches.length === 0) return { ok: false, demo: true, error: NOT_FOUND };
+  if (matches.length > 1) {
+    return {
+      ok: false,
+      demo: true,
+      needs_choice: true,
+      matches: matches.map((b) => ({ id: b.id, date: b.date, time: b.start, serviceType: b.palvelu })),
+      viesti: "Samalla numerolla on useita tulevia aikoja — mitään ei peruttu. Kysy potilaalta, minkä ajan hän haluaa perua.",
+    };
+  }
+  const b = matches[0];
+  if (input.confirm !== true) {
+    return { ...needsConfirmation({ id: b.id, date: b.date, time: b.start, serviceType: b.palvelu }), demo: true };
+  }
+  cancelMockBooking(b.id);
+  return {
+    ok: true,
+    demo: true,
+    cancelled: { date: b.date, time: b.start, serviceType: b.palvelu },
+    waitlistFilled: false,
+    viesti: `Aika peruttu: ${b.palvelu} ${b.date} klo ${b.start}.`,
   };
 }

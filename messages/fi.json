@@ -1043,5 +1043,24 @@
     "empty": "Ei kirjattuja pääsyjä.",
     "truncated": "Näytetään {count} uusinta riviä.",
     "noDb": "Tietokanta ei ole käytettävissä — lokia ei voi näyttää."
+  },
+  "CancelAppointment": {
+    "title": "Peru ajanvaraus",
+    "clinic": "Klinikka",
+    "service": "Hoito",
+    "time": "Aika",
+    "notValid": "Tämä ajanvaraus ei ole enää voimassa — se on jo peruttu, mennyt tai sitä ei löydy. Kysyttävää? Ota yhteyttä klinikkaan.",
+    "last4Label": "Puhelinnumerosi neljä viimeistä numeroa",
+    "last4Hint": "Varmistamme näin, että peruutuksen tekee ajan varannut henkilö.",
+    "continue": "Jatka",
+    "confirmQuestion": "Haluatko varmasti perua tämän ajan?",
+    "confirm": "Kyllä, peru aika",
+    "back": "Takaisin",
+    "cancelling": "Perutaan…",
+    "success": "Aika on peruttu. Kiitos, että ilmoitit!",
+    "errInvalid": "Tiedot eivät täsmää. Tarkista numero ja yritä uudelleen.",
+    "errNotFound": "Tätä aikaa ei voi enää perua. Ota tarvittaessa yhteyttä klinikkaan.",
+    "errRateLimited": "Liian monta yritystä. Yritä myöhemmin uudelleen tai ota yhteyttä klinikkaan.",
+    "errGeneric": "Jokin meni vikaan. Yritä hetken päästä uudelleen."
   }
 }

@@ -63,7 +63,8 @@ export async function POST(req: Request) {
   }
 
   // 1) Agentti
-  const result = await runAgent([{ role: "user", content: inbound.text }]);
+  // inbound.from = Metan vahvistama lähettäjän numero → vahvistettu (ks. ToolContext).
+  const result = await runAgent([{ role: "user", content: inbound.text }], { verifiedPhone: inbound.from });
 
   // 2) Vastaus takaisin WhatsAppiin (tai loki jos avain puuttuu)
   let delivery: { mode: string; id?: string; error?: string };

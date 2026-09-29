@@ -39,7 +39,8 @@ export async function handleVoiceTurn(
     content: m.content,
   }));
 
-  const result = await runAgent(history);
+  // fromNumber = Twilion ilmoittama soittajan numero → vahvistettu (ks. ToolContext).
+  const result = await runAgent(history, { verifiedPhone: fromNumber });
   appendSession(callSid, "assistant", result.reply);
 
   // Talteen tietokantaan (no-op ilman DB:tä)

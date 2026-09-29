@@ -6,8 +6,13 @@ import { CLINIC_TZ, toHelsinki } from "@/lib/schedule/time";
  * Görev 2 + 7: rakentaa Claude-agentin system-promptin.
  * Jos `userQuery` annetaan, promptiin liitetään vain 3–5 kysymykseen osuvinta
  * tietopankin palaa (RAG). Muuten liitetään enintään 8 ensimmäistä.
+ * `phoneVerified`: onko tällä kanavalla potilaan numero vahvistettu (puhelu/WhatsApp) —
+ * vaikuttaa vain siihen, voiko agentti perua aikoja (cancel_appointment).
  */
-export async function buildSystemPrompt(userQuery?: string): Promise<string> {
+export async function buildSystemPrompt(
+  userQuery?: string,
+  opts: { phoneVerified?: boolean } = {},
+): Promise<string> {
   const hits = await retrieveRelevant(userQuery ?? "", userQuery ? 5 : 8);
   const services = hits
     .map(
@@ -30,6 +35,8 @@ export async function buildSystemPrompt(userQuery?: string): Promise<string> {
     `- Kerro vastaus tarkistuksen tuloksen perusteella: jos pyydetty aika on vapaa, kerro se; jos ei, sano että aika on varattu ja ehdota lähimpiä vapaita aikoja (nearest_alternatives / free_slots / next_available). Älä keksi aikoja, joita työkalu ei palauttanut.`,
     `- Kutsu "create_appointment" vasta, kun check_availability on näyttänyt ajan vapaaksi, potilas on vahvistanut juuri sen ajan ja olet saanut hänen nimensä ja puhelinnumeronsa. Kysy puuttuvat tiedot ensin.`,
     `- Jos create_appointment palauttaa ok: false, aika ei ole enää vapaa: kerro se ja tarjoa palautetut vaihtoehdot.`,
+    `- Ajan peruminen: "cancel_appointment" toimii vain puhelussa ja WhatsAppissa, joissa potilaan numero on vahvistettu — työkalu käyttää aina sitä numeroa, joten numeroa ei tarvitse kysyä. Työkalu toimii kahdessa vaiheessa: ensimmäinen kutsu palauttaa needs_confirmation ja ajan tiedot — lue aika potilaalle ja kysy, perutaanko se; vasta kun potilas vastaa kyllä, kutsu uudelleen confirm: true. Jos tulos on needs_choice, kerro löydetyt ajat ja kysy, mikä niistä perutaan — älä peru mitään ennen kuin potilas on valinnut.`,
+    `- Kanavassa, jossa numeroa ei ole vahvistettu (esim. verkkosivun chat), älä yritä perua aikaa: kerro, että peruutus onnistuu ajanvarauksen vahvistustekstiviestin peruutuslinkistä, tai soittamalla klinikalle.`,
     `- Päivämäärät työkaluille muodossa YYYY-MM-DD ja kellonajat HH:mm. Kerro ajat potilaalle suomalaisittain (esim. "tiistaina 29.9. klo 15.45").`,
     ``,
     `TIETOPANKKI (osuvimmat kohdat):`,
@@ -37,6 +44,9 @@ export async function buildSystemPrompt(userQuery?: string): Promise<string> {
     ``,
     // Vaihtuva osa viimeisenä (ks. prompt caching: vakaa sisältö ensin).
     `Nyt on ${nowInHelsinkiText()} (Europe/Helsinki). Laske "tänään", "huomenna", "ensi viikolla" jne. tästä.`,
+    opts.phoneVerified
+      ? `Tämä kanava: potilaan puhelinnumero on vahvistettu (puhelu/WhatsApp) — ajan peruminen on mahdollista.`
+      : `Tämä kanava: potilaan puhelinnumeroa ei ole vahvistettu — älä peru aikoja, ohjaa peruutuslinkkiin.`,
   ].join("\n");
 }
 
