@@ -24,6 +24,15 @@
       "ctaPrimary": "Try the dashboard",
       "ctaSecondary": "See how it works"
     },
+    "intro": {
+      "tagline": "The AI receptionist that answers every call, message and chat around the clock.",
+      "skip": "Skip",
+      "skipAria": "Skip the intro and go to the home page",
+      "voiceShort": "Answers the phone in seconds, in Finnish and English.",
+      "chatShort": "Handles price questions and bookings on WhatsApp and chat.",
+      "crmShort": "Scores leads and triggers follow-ups automatically.",
+      "multilangShort": "Detects the language automatically and replies in kind."
+    },
     "stats": {
       "title": "What Vahti AI delivered this month",
       "messagesValue": "12,450",

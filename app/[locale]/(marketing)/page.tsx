@@ -7,6 +7,7 @@ import { VoiceDemo } from "@/components/marketing/VoiceDemo";
 import { PainCompare } from "@/components/marketing/PainCompare";
 import { CallMeWidget } from "@/components/marketing/CallMeWidget";
 import { IntegrationShowcase } from "@/components/marketing/IntegrationShowcase";
+import { IntroSplash } from "@/components/marketing/IntroSplash";
 import { isTwilioConfigured } from "@/lib/voice/twilio";
 import {
   IconPhone,
@@ -49,8 +50,24 @@ export default async function LandingPage() {
     { title: t("steps.step3Title"), desc: t("steps.step3Desc") },
   ];
 
+  // Avausesittely: otsikot suoraan features-käännöksistä, kuvaukset niiden lyhennelmiä.
+  const introCards = [
+    { title: t("features.voiceTitle"), desc: t("intro.voiceShort") },
+    { title: t("features.chatTitle"), desc: t("intro.chatShort") },
+    { title: t("features.crmTitle"), desc: t("intro.crmShort") },
+    { title: t("features.multilangTitle"), desc: t("intro.multilangShort") },
+  ];
+
   return (
     <>
+      {/* 1 — AVAUSESITTELY (vain kerran per istunto; sisältö alla renderöidään silti) */}
+      <IntroSplash
+        tagline={t("intro.tagline")}
+        cards={introCards}
+        skipLabel={t("intro.skip")}
+        skipAriaLabel={t("intro.skipAria")}
+      />
+
       {/* 2 — HERO */}
       <section className="mkt-hero">
         <div className="mkt-hero__grid" aria-hidden />

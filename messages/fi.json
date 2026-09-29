@@ -24,6 +24,15 @@
       "ctaPrimary": "Kokeile hallintapaneelia",
       "ctaSecondary": "Katso miten se toimii"
     },
+    "intro": {
+      "tagline": "Tekoälyvastaanotto, joka vastaa jokaiseen puheluun, viestiin ja chattiin ympäri vuorokauden.",
+      "skip": "Ohita",
+      "skipAria": "Ohita esittely ja siirry etusivulle",
+      "voiceShort": "Vastaa puhelimeen sekunneissa suomeksi ja englanniksi.",
+      "chatShort": "Hoitaa hintakyselyt ja ajanvaraukset WhatsAppissa ja chatissa.",
+      "crmShort": "Pisteyttää liidit ja käynnistää seurannat automaattisesti.",
+      "multilangShort": "Tunnistaa kielen automaattisesti ja vastaa samalla kielellä."
+    },
     "stats": {
       "title": "Vahti AI:n tulokset tässä kuussa",
       "messagesValue": "12 450",
