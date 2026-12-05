@@ -89,21 +89,29 @@ model Kullanici {
 
 /// Liidi (mahdollinen potilas).
 model Lead {
-  id              String    @id @default(cuid())
-  klinikId        String
-  isim            String?
-  dil             String    @default("fi")
-  kaynakKanal     String    @default("web_chat")
-  leadSkoru       Int       @default(0)
-  pipelineAsamasi String    @default("uusi")
+  id               String    @id @default(cuid())
+  klinikId         String
+  isim             String?
+  dil              String    @default("fi")
+  kaynakKanal      String    @default("web_chat")
+  leadSkoru        Int       @default(0)
+  pipelineAsamasi  String    @default("uusi")
   // Yhteystiedot automaatioita varten (Görev 8):
-  puhelin         String?
-  email           String?
-  sonYhteysAika   DateTime? // viimeisin kontakti
+  puhelin          String?
+  email            String?
+  sonYhteysAika    DateTime? // viimeisin kontakti
+  // Uyum (lib/compliance.ts): STOP-viestin jälkeen EI mitään automaattista viestiä/puhelua.
+  optOut           Boolean   @default(false)
+  optOutAt         DateTime?
+  // Markkinointilupa: kampanjaluonteiset työnkulut (reaktivointi, arvostelut, kontrollikutsu)
+  // lähetetään vain, kun tämä on true. Muistutukset ja vastaukset potilaan omiin kysymyksiin
+  // ovat tiedottamista eivätkä vaadi lupaa.
+  marketingConsent Boolean   @default(false)
+  consentSource    String? // mistä lupa saatiin, esim. "web_form", "whatsapp", "staff"
   // Tietojen säilytys (lib/retention.ts): asetetaan, kun henkilötiedot on anonymisoitu.
-  anonymizedAt    DateTime?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  anonymizedAt     DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
   klinik        Klinik        @relation(fields: [klinikId], references: [id], onDelete: Cascade)
   konusmalar    Konusma[]
@@ -115,14 +123,17 @@ model Lead {
 
 /// Keskustelu yhden kanavan kautta; viestit talletetaan JSON-listana.
 model Konusma {
-  id           String    @id @default(cuid())
-  leadId       String
-  kanal        String
-  mesajlar     Json      @default("[]")
+  id            String    @id @default(cuid())
+  leadId        String
+  kanal         String
+  mesajlar      Json      @default("[]")
+  // Henkilökunta on ottanut keskustelun hoitoon: tekoäly ei vastaa tässä keskustelussa.
+  humanTakeover Boolean   @default(false)
+  takeoverAt    DateTime?
   // Tietojen säilytys (lib/retention.ts): asetetaan, kun henkilötiedot on anonymisoitu.
-  anonymizedAt DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @default(now()) @updatedAt
+  anonymizedAt  DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @default(now()) @updatedAt
 
   lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
 

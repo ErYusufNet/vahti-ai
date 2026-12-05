@@ -11,6 +11,7 @@ import { withDb, isDbAvailable } from "@/lib/db";
 import { prisma } from "@/lib/prisma";
 import { sendWhatsAppText } from "@/lib/integrations/whatsapp";
 import { getWorkflowDef, messageFor } from "./definitions";
+import { isContactOptedOut, isMarketingWorkflow, optedOutPhoneKeys } from "@/lib/compliance";
 import {
   leads as MOCK_LEADS,
   conversations as MOCK_CONVS,
@@ -68,6 +69,12 @@ export async function runWorkflow(
   }
 
   const tenant = opts.klinikId ? { klinikId: opts.klinikId } : {};
+  // Uyum: optOut-liideille ei koskaan mitään automaattista; kampanjat vain luvan antaneille.
+  const optedOut = await optedOutPhoneKeys(opts.klinikId);
+  const leadGate = {
+    optOut: false,
+    ...(isMarketingWorkflow(def.id) ? { marketingConsent: true } : {}),
+  };
   const now = Date.now();
   const matched: WorkflowRunResult["matched"] = [];
   let sent = 0;
@@ -75,7 +82,7 @@ export async function runWorkflow(
   if (def.id === "ensikontaktisoitto") {
     // Vain loki: uudet liidit viimeisen vuorokauden ajalta, ei oikeaa puhelua.
     const rows = await prisma.lead.findMany({
-      where: { ...tenant, pipelineAsamasi: "uusi", createdAt: { gte: new Date(now - ONE_DAY) } },
+      where: { ...tenant, ...leadGate, pipelineAsamasi: "uusi", createdAt: { gte: new Date(now - ONE_DAY) } },
       orderBy: { createdAt: "desc" },
       take: 100,
     });
@@ -86,6 +93,7 @@ export async function runWorkflow(
     const rows = await prisma.lead.findMany({
       where: {
         ...tenant,
+        ...leadGate,
         pipelineAsamasi: { in: ["kuuma", "arviointi"] },
         OR: [
           { sonYhteysAika: null },
@@ -116,10 +124,14 @@ export async function runWorkflow(
         ...tenant,
         muistutettu: false,
         alkaa: { gte: new Date(now), lte: new Date(now + 24 * 3600_000) },
+        // Peruttuja aikoja ei muistuteta; kieltäytyneen liidin aikoja ei muistuteta.
+        tila: { in: ["varattu", "jonosta", "odottaa"] },
+        OR: [{ leadId: null }, { lead: { optOut: false } }],
       },
       take: 100,
     });
     for (const appt of rows) {
+      if (isContactOptedOut(appt.yhteystieto ?? appt.puhelin, optedOut)) continue;
       const kanava = appt.yhteystieto?.includes("@") ? "sähköposti" : appt.yhteystieto ? "whatsapp" : "loki";
       let toimitus: string | undefined;
       if (!dryRun && appt.yhteystieto && !appt.yhteystieto.includes("@")) {
@@ -150,6 +162,7 @@ export async function runWorkflow(
     const rows = await prisma.lead.findMany({
       where: {
         ...tenant,
+        ...leadGate,
         pipelineAsamasi: { not: "ajanvaraus" },
         sonYhteysAika: { lt: new Date(now - SIXTY_DAYS) },
       },

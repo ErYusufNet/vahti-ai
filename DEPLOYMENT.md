@@ -84,3 +84,16 @@ päivitä myös toinen, ettei tietoturvasivun lupaus ja tämä tiedosto eroa toi
 
 Skeemaan on tullut `AuditLog`- ja `AdminAccessLog`-taulut sekä `anonymizedAt`-kentät:
 aja `npm run db:push` (tai migraatio) ennen uuden version käynnistystä.
+
+### Prisma-migraatiot (`prisma/migrations/`)
+
+Skeemamuutokset tulevat nyt migraatioina. `0_init` on lähtötaso (skeema ennen
+uyum-muutoksia). Jos tietokanta on aiemmin luotu `db push`:lla, merkitse lähtötaso
+ajetuksi kerran ja aja loput:
+
+```bash
+npx prisma migrate resolve --applied 0_init
+npx prisma migrate deploy
+```
+
+Uusi tyhjä tietokanta: pelkkä `npx prisma migrate deploy`.

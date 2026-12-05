@@ -9,6 +9,7 @@ import {
 } from "@/lib/integrations/whatsapp";
 import { env } from "@/lib/env";
 import { logUsage } from "@/lib/usage";
+import { inboundGuard } from "@/lib/agent/guard";
 
 /**
  * Görev 5 — WhatsApp Business Cloud API -webhook.
@@ -60,6 +61,31 @@ export async function POST(req: Request) {
   // Meta odottaa aina 200:aa (muuten uudelleenyritys) — myös statuspäivityksille.
   if (!inbound) {
     return NextResponse.json({ ok: true, skipped: "ei tekstiviestiä" });
+  }
+
+  // 0) Poistumissana → optOut + vahvistus. Henkilökunnan hoitama keskustelu → ei
+  //    tekoälyvastausta, potilaan viesti tallennetaan henkilökunnalle.
+  const guard = await inboundGuard({ text: inbound.text, contact: inbound.from, channel: "whatsapp" });
+  if (guard) {
+    let guardDelivery = "none";
+    if (guard.kind === "opt_out") {
+      try {
+        guardDelivery = (await sendWhatsAppText(inbound.from, guard.reply)).mode;
+      } catch (err) {
+        guardDelivery = "error";
+        console.error("[whatsapp] opt-out-vahvistus epäonnistui:", err);
+      }
+    }
+    await appendConversationTurn({
+      channel: "whatsapp",
+      contact: inbound.from,
+      name: inbound.name,
+      lang: guard.language,
+      userText: inbound.text,
+      aiText: guard.kind === "opt_out" ? guard.reply : null,
+    });
+    await logUsage("whatsapp", 1);
+    return NextResponse.json({ ok: true, handled: guard.kind, delivery: guardDelivery });
   }
 
   // 1) Agentti

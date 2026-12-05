@@ -3,6 +3,8 @@ import { runAgentStream } from "@/lib/agent/claude";
 import { parseChatBody } from "@/lib/agent/chat-body";
 import { env } from "@/lib/env";
 import { logUsage } from "@/lib/usage";
+import { inboundGuard } from "@/lib/agent/guard";
+import { takeoverReply } from "@/lib/agent/safety";
 
 /**
  * POST /api/chat/stream — sesli demon striimaava agentti.
@@ -26,11 +28,24 @@ export async function POST(req: Request) {
   const parsed = parseChatBody(body);
   if ("error" in parsed) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
+  const lastUser = [...parsed.messages].reverse().find((m) => m.role === "user")?.content ?? "";
+  const guard = await inboundGuard({ text: lastUser, conversationId: parsed.conversationId });
+
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       const send = (event: Record<string, unknown>) =>
         controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
+      if (guard) {
+        // Poistumissana / henkilökunnan hoitama keskustelu: ei agenttia.
+        const reply = guard.kind === "opt_out" ? guard.reply : takeoverReply(guard.language);
+        const mode = guard.kind === "opt_out" ? "opt_out" : "human_takeover";
+        send({ type: "start", language: guard.language, mode });
+        send({ type: "text", delta: reply });
+        send({ type: "done", reply, language: guard.language, mode, model: null, toolCalls: [] });
+        controller.close();
+        return;
+      }
       try {
         const result = await runAgentStream(
           parsed.messages,

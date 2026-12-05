@@ -4,6 +4,14 @@ import { buildSystemPrompt } from "./knowledge";
 import { AGENT_TOOLS, runTool, type ToolContext } from "./tools";
 import type { AvailabilityResult } from "@/lib/schedule/availability";
 import { addDays, isoWeekday, todayInHelsinki } from "@/lib/schedule/time";
+import { notifyStaff } from "@/lib/escalation";
+import {
+  aiIntro,
+  emergencyReply,
+  humanHandoffReply,
+  isEmergencyText,
+  isHumanRequestText,
+} from "./safety";
 
 export type ChatMsg = { role: "user" | "assistant"; content: string };
 
@@ -36,6 +44,11 @@ export function detectLanguage(text: string): "fi" | "en" {
   return en > fi + fiChars ? "en" : "fi";
 }
 
+/** Ensimmäinen vuoro = ei vielä yhtään tekoälyn vastausta → esittäydytään tekoälyavustajaksi. */
+function isFirstTurn(messages: ChatMsg[]): boolean {
+  return !messages.some((m) => m.role === "assistant");
+}
+
 /** Työkalukierrosten yläraja (check_availability → create_appointment → mahdollinen uusintatarkistus). */
 const MAX_TOOL_ROUNDS = 6;
 
@@ -54,7 +67,7 @@ export async function runAgent(messages: ChatMsg[], context: ToolContext = {}): 
 
   if (!anthropicKey()) {
     return {
-      ...(await mockAgentReply(lastUser?.content ?? "", language)),
+      ...(await mockAgentReply(lastUser?.content ?? "", language, isFirstTurn(messages), toolCtx)),
       note: "ANTHROPIC_API_KEY puuttuu tai on placeholder — mock-vastaus.",
     };
   }
@@ -64,7 +77,7 @@ export async function runAgent(messages: ChatMsg[], context: ToolContext = {}): 
   } catch (err) {
     console.error("[agent] live-kutsu epäonnistui, siirrytään mock-tilaan:", err);
     return {
-      ...(await mockAgentReply(lastUser?.content ?? "", language)),
+      ...(await mockAgentReply(lastUser?.content ?? "", language, isFirstTurn(messages), toolCtx)),
       note: `Claude-kutsu epäonnistui (${String(err).slice(0, 140)}) — mock-vastaus.`,
     };
   }
@@ -96,7 +109,7 @@ export async function runAgentStream(
   const toolCtx: ToolContext = { ...context, language };
 
   const mock = async (note: string) => {
-    const result = await mockAgentReply(lastUser?.content ?? "", language);
+    const result = await mockAgentReply(lastUser?.content ?? "", language, isFirstTurn(messages), toolCtx);
     handlers.onStart?.({ language, mode: "mock" });
     handlers.onText?.(result.reply);
     return { ...result, note };
@@ -279,8 +292,33 @@ function availabilityReply(r: AvailabilityResult, language: "fi" | "en"): string
  * kuitenkin OIKEAA check_availability-työkalua (sama data kuin live-tilassa),
  * jotta vastaus perustuu kalenteriin eikä arvaukseen.
  */
-async function mockAgentReply(userText: string, language: "fi" | "en"): Promise<AgentResult> {
+async function mockAgentReply(
+  userText: string,
+  language: "fi" | "en",
+  firstTurn = false,
+  ctx: ToolContext = {},
+): Promise<AgentResult> {
+  const result = await mockAgentReplyBody(userText, language, ctx);
+  return firstTurn ? { ...result, reply: `${aiIntro(language)} ${result.reply}` } : result;
+}
+
+async function mockAgentReplyBody(userText: string, language: "fi" | "en", ctx: ToolContext): Promise<AgentResult> {
   const t = userText.toLowerCase();
+
+  // Turvasäännöt ennen kaikkea muuta: hätä → 112 + ilmoitus, ihmistä pyydetty → ilmoitus.
+  const emergency = isEmergencyText(userText);
+  if (emergency || isHumanRequestText(userText)) {
+    const reason = emergency ? ("emergency" as const) : ("human_request" as const);
+    const input = { reason, summary: userText };
+    await notifyStaff({ reason, summary: userText, phone: ctx.verifiedPhone });
+    return {
+      reply: emergency ? emergencyReply(language) : humanHandoffReply(language),
+      language,
+      toolCalls: [{ name: "notify_staff", input, result: { ok: true, notified: true } }],
+      mode: "mock",
+      model: null,
+    };
+  }
   const priceHit = /(hinta|maksaa|paljonko|price|cost|how much)/.test(t);
   const time = parseTimeHint(t);
   const bookHit = !!time || /(varata|varaus|aika|ajan|aikoja|vapaa|book|appointment|slot|available|free)/.test(t);

@@ -16,8 +16,11 @@ export type CreateCallbackInput = {
   aihe?: string;
   viesti: string;
   tapa?: "teksti" | "aani";
-  lahde?: "widget" | "call-link";
+  /** agent = tekoälyn eskalaatio (ihmistä pyydetty / hätä), workflow = automaation havainto. */
+  lahde?: "widget" | "call-link" | "agent" | "workflow";
   slug?: string;
+  /** Suora klinikka-id (työnkulut tietävät sen); muuten slug tai ensimmäinen klinikka. */
+  klinikId?: string;
 };
 
 /** Round-robin: seuraava tiimin jäsen (DB tai mock). */
@@ -53,9 +56,11 @@ export async function createCallbackRequest(input: CreateCallbackInput): Promise
   if (await isDbAvailable()) {
     const res = await withDb(
       async (db) => {
-        let klinik = input.slug
-          ? await db.klinik.findUnique({ where: { slug: input.slug } })
-          : null;
+        let klinik = input.klinikId
+          ? await db.klinik.findUnique({ where: { id: input.klinikId } })
+          : input.slug
+            ? await db.klinik.findUnique({ where: { slug: input.slug } })
+            : null;
         klinik ??= await db.klinik.findFirst();
         klinik ??= await db.klinik.create({
           data: { ad: MOCK_CLINIC.ad, email: MOCK_CLINIC.email },

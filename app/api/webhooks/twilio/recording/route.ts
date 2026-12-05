@@ -52,7 +52,8 @@ export async function POST(req: Request) {
 
     const turn = await handleVoiceTurn(callSid, transcript, from);
     await speak(vr, turn.reply, turn.language);
-    collectInput(vr, { soniox: true, language: turn.language });
+    if (turn.hangup) vr.hangup(); // opt-out / henkilökunnan hoitama keskustelu
+    else collectInput(vr, { soniox: true, language: turn.language });
     return xml(vr);
   } catch (err) {
     console.error("[twilio/recording] virhe:", err);

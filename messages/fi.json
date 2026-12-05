@@ -767,7 +767,13 @@
     "rolePotilas": "Potilas",
     "roleTekoaly": "Tekoäly",
     "roleHoitaja": "Hoitaja",
-    "langLabel": "Kieli"
+    "langLabel": "Kieli",
+    "takeoverTake": "Ota hoitoon",
+    "takeoverRelease": "Palauta tekoälylle",
+    "takeoverActive": "Henkilökunta hoitaa tätä keskustelua — tekoäly ei vastaa.",
+    "takeoverInactive": "Tekoäly vastaa tähän keskusteluun.",
+    "takeoverBadge": "Henkilökunta",
+    "takeoverError": "Tilan vaihto epäonnistui. Yritä uudelleen."
   },
   "Calls": {
     "title": "Puhelut",

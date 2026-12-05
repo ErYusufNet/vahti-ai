@@ -14,6 +14,7 @@ import {
 import { listMockBookings } from "@/lib/schedule/mock-store";
 import { addDays, helsinkiToUtc, todayInHelsinki } from "@/lib/schedule/time";
 import { currentKlinikId } from "@/lib/authz";
+import { isContactOptedOut, optedOutPhoneKeys } from "@/lib/compliance";
 
 const DAY = 24 * 3600_000;
 
@@ -126,9 +127,13 @@ export async function cancelAndFillFromWaitlist(
         // Toisen klinikan aika käsitellään kuin sitä ei olisi (ei paljasteta olemassaoloa).
         if (!appt || appt.klinikId !== klinikId || (appt.tila !== "varattu" && appt.tila !== "jonosta")) return null;
 
-        const waiting = await tx.waitlist.findMany({
-          where: { klinikId: appt.klinikId, tila: "odottaa" },
-        });
+        // Uyum: jonottaja, joka on kieltäytynyt viesteistä (STOP), ei saa automaattista tarjousta.
+        const optedOut = await optedOutPhoneKeys(appt.klinikId);
+        const waiting = (
+          await tx.waitlist.findMany({
+            where: { klinikId: appt.klinikId, tila: "odottaa" },
+          })
+        ).filter((w) => !isContactOptedOut(w.yhteystieto, optedOut));
         const match = findWaitlistMatch(
           appt.palvelu,
           waiting.map((w) => ({

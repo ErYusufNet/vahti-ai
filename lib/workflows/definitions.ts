@@ -1,3 +1,5 @@
+import { isMarketingWorkflow, optOutFooter } from "@/lib/compliance";
+
 /**
  * Görev 8 — työnkulkujen määrittelyt.
  * `cron` = node-cronin aikataulu (ajetaan instrumentation.ts:n kautta).
@@ -55,8 +57,22 @@ export function getWorkflowDef(id: string): WorkflowDef | undefined {
   return WORKFLOW_DEFS.find((w) => w.id === id);
 }
 
-/** Viestipohjat (fi/en). */
+/**
+ * Viestipohjat (fi/en). Markkinointiviesteihin (lib/compliance.ts
+ * MARKETING_WORKFLOWS) lisätään aina poistumisohje ("Vastaa STOP …").
+ */
 export function messageFor(
+  workflowId: string,
+  lang: "fi" | "en",
+  vars: { nimi?: string; aika?: string; palvelu?: string },
+): string {
+  const body = messageBody(workflowId, lang, vars);
+  return isMarketingWorkflow(workflowId) ? `${body}
+
+${optOutFooter(lang)}` : body;
+}
+
+function messageBody(
   workflowId: string,
   lang: "fi" | "en",
   vars: { nimi?: string; aika?: string; palvelu?: string },

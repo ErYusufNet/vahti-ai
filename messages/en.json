@@ -767,7 +767,13 @@
     "rolePotilas": "Patient",
     "roleTekoaly": "AI",
     "roleHoitaja": "Nurse",
-    "langLabel": "Language"
+    "langLabel": "Language",
+    "takeoverTake": "Take over",
+    "takeoverRelease": "Return to AI",
+    "takeoverActive": "Staff is handling this conversation — the AI will not reply.",
+    "takeoverInactive": "The AI replies to this conversation.",
+    "takeoverBadge": "Staff",
+    "takeoverError": "Could not change the status. Please try again."
   },
   "Calls": {
     "title": "Calls",

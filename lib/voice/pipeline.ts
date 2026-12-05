@@ -11,6 +11,8 @@ import { runAgent, type ChatMsg } from "@/lib/agent/claude";
 import { appendConversationTurn } from "@/lib/conversations";
 import { appendSession, getSession } from "./store";
 import { integrationStatus } from "@/lib/env";
+import { inboundGuard } from "@/lib/agent/guard";
+import { takeoverReply } from "@/lib/agent/safety";
 
 export function voiceIntegrationSummary() {
   const s = integrationStatus();
@@ -32,7 +34,22 @@ export async function handleVoiceTurn(
   callSid: string,
   transcript: string,
   fromNumber: string,
-): Promise<{ reply: string; language: "fi" | "en"; mode: string }> {
+): Promise<{ reply: string; language: "fi" | "en"; mode: string; hangup?: boolean }> {
+  // Poistumissana → optOut + vahvistus ja puhelu päättyy. Henkilökunnan hoitama
+  // keskustelu → tekoäly ei vastaa, potilaalle kerrotaan, että henkilökunta hoitaa asian.
+  const guard = await inboundGuard({ text: transcript, contact: fromNumber, channel: "voice" });
+  if (guard) {
+    const reply = guard.kind === "opt_out" ? guard.reply : takeoverReply(guard.language);
+    await appendConversationTurn({
+      channel: "voice",
+      contact: fromNumber,
+      lang: guard.language,
+      userText: transcript,
+      aiText: guard.kind === "opt_out" ? reply : null,
+    });
+    return { reply, language: guard.language, mode: guard.kind, hangup: true };
+  }
+
   appendSession(callSid, "user", transcript);
   const history: ChatMsg[] = getSession(callSid).messages.map((m) => ({
     role: m.role,

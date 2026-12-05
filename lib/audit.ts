@@ -14,7 +14,8 @@ export type AuditAction =
   | "appointment.create"
   | "appointment.cancel"
   | "patient.view"
-  | "retention.run";
+  | "retention.run"
+  | "conversation.takeover";
 
 export type AuditEntry = {
   action: AuditAction;

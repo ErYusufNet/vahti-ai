@@ -24,7 +24,8 @@ export async function appendConversationTurn(opts: {
   name?: string;
   lang?: string;
   userText: string;
-  aiText: string;
+  /** null = tekoäly ei vastannut (keskustelu henkilökunnan hoidossa) → vain potilaan viesti. */
+  aiText: string | null;
 }): Promise<TurnResult> {
   return withDb<TurnResult>(
     async (db) => {
@@ -55,10 +56,8 @@ export async function appendConversationTurn(opts: {
         },
       });
 
-      const turn: StoredMessage[] = [
-        { rooli: "potilas", teksti: opts.userText, aika: hhmm() },
-        { rooli: "tekoäly", teksti: opts.aiText, aika: hhmm() },
-      ];
+      const turn: StoredMessage[] = [{ rooli: "potilas", teksti: opts.userText, aika: hhmm() }];
+      if (opts.aiText !== null) turn.push({ rooli: "tekoäly", teksti: opts.aiText, aika: hhmm() });
 
       const existing = await db.konusma.findFirst({
         where: { leadId: lead.id, kanal: opts.channel },

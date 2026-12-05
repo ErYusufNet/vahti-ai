@@ -4,6 +4,8 @@ import { validateTwilioSignature, isTwilioConfigured } from "@/lib/voice/twilio"
 import { isSonioxSttConfigured } from "@/lib/voice/soniox-stt";
 import { isSonioxTtsConfigured } from "@/lib/voice/soniox-tts";
 import { anthropicKey } from "@/lib/env";
+import { isContactTakenOver } from "@/lib/takeover";
+import { takeoverReply } from "@/lib/agent/safety";
 
 /**
  * Görev 9 — Twilio-puhelun webhook (Voice URL).
@@ -50,9 +52,17 @@ export async function POST(req: Request) {
   }
 
   const vr = newVoiceResponse();
+
+  // Henkilökunta on ottanut tämän soittajan puhelukeskustelun hoitoon → tekoäly ei vastaa.
+  if (params.From && (await isContactTakenOver(params.From, "voice"))) {
+    await speak(vr, takeoverReply("fi"), "fi");
+    vr.hangup();
+    return new NextResponse(vr.toString(), { headers: { "content-type": "text/xml" } });
+  }
+
   await speak(
     vr,
-    "Hei, tässä on Hammasklinikka Auroran tekoälyvastaanotto. Kuinka voin auttaa?",
+    "Hei, tässä on Hammasklinikka Auroran tekoälyavustaja. Kuinka voin auttaa?",
     "fi",
   );
   collectInput(vr, { soniox: isSonioxSttConfigured(), language: "fi" });

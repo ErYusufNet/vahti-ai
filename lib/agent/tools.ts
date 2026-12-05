@@ -14,6 +14,7 @@ import { cancelAndFillFromWaitlist } from "@/lib/waitlist";
 import { phoneKey, samePhone } from "@/lib/phone";
 import { currentKlinikId } from "@/lib/authz";
 import { writeAudit } from "@/lib/audit";
+import { notifyStaff, type EscalationReason } from "@/lib/escalation";
 
 /**
  * Görev 2 + 6 — agentin työkalut (Claude tool use).
@@ -116,6 +117,27 @@ export const AGENT_TOOLS: Anthropic.Tool[] = [
       required: [],
     },
   },
+  {
+    name: "notify_staff",
+    description:
+      "Ilmoittaa klinikan henkilökunnalle heti (yhteydenottopyyntö dashboardiin). Kutsu AINA kun: " +
+      "(1) potilas pyytää ihmistä / henkilökuntaa / ei halua puhua tekoälyn kanssa → reason \"human_request\"; " +
+      "(2) potilas kuvaa hätätilannetta (esim. hengitysvaikeus, runsas tai jatkuva verenvuoto, kova " +
+      "turvotus, joka leviää kaulalle/silmiin, tajunnan häiriö, rintakipu) → reason \"emergency\" — kerro " +
+      "potilaalle SAMASSA vastauksessa, että hänen tulee soittaa heti 112; " +
+      "(3) potilas kertoo hoidon jälkeisestä oireesta (kipu, turvotus, verenvuoto, kuume) → reason \"complication\". " +
+      "Älä anna diagnoosia äläkä arvioi oireen vakavuutta.",
+    input_schema: {
+      type: "object",
+      properties: {
+        reason: { type: "string", enum: ["human_request", "emergency", "complication"] },
+        summary: { type: "string", description: "Lyhyt kuvaus potilaan sanoista henkilökunnalle" },
+        patientName: { type: "string", description: "Potilaan nimi, jos tiedossa" },
+        phone: { type: "string", description: "Potilaan puhelinnumero, jos tiedossa" },
+      },
+      required: ["reason", "summary"],
+    },
+  },
 ];
 
 type CheckInput = { date: string; time?: string; time_range?: string; duration_minutes?: number };
@@ -154,6 +176,19 @@ export async function runTool(name: string, input: unknown, ctx: ToolContext = {
       return createAppointment((input ?? {}) as CreateInput, ctx);
     case "cancel_appointment":
       return cancelAppointmentTool((input ?? {}) as CancelInput, ctx);
+    case "notify_staff": {
+      const i = (input ?? {}) as { reason?: string; summary?: string; patientName?: string; phone?: string };
+      const allowed: EscalationReason[] = ["human_request", "emergency", "complication"];
+      const reason = allowed.includes(i.reason as EscalationReason) ? (i.reason as EscalationReason) : "human_request";
+      const r = await notifyStaff({
+        reason,
+        summary: i.summary ?? "",
+        name: i.patientName,
+        // Vahvistettu numero ensisijaisesti, jotta henkilökunta tavoittaa oikean ihmisen.
+        phone: ctx.verifiedPhone || i.phone,
+      });
+      return { ok: r.ok, notified: true };
+    }
     default:
       return { ok: false, error: `Tuntematon työkalu: ${name}` };
   }
