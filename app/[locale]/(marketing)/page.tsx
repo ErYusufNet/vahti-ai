@@ -217,6 +217,9 @@ export default async function LandingPage() {
           <Reveal>
             <RevenueCalculator />
           </Reveal>
+          <p className="mkt-calc__link">
+            <Link href="/calculator">{t("calc.fullCalculatorLink")}</Link>
+          </p>
         </div>
       </section>
 

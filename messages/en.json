@@ -15,7 +15,8 @@
       "security": "Security",
       "login": "Log in",
       "signup": "Get started",
-      "dashboard": "Go to dashboard"
+      "dashboard": "Go to dashboard",
+      "calculator": "Calculator"
     },
     "hero": {
       "badge": "AI reception for healthcare",
@@ -81,7 +82,8 @@
       "monthly": "per month",
       "yearly": "per year",
       "recovered": "The rest stays lost without a faster reply.",
-      "note": "Formula: monthly loss = average × missed / week × 4.33 weeks. Recoverable share = loss × conversion %. Indicative only."
+      "note": "Formula: monthly loss = average × missed / week × 4.33 weeks. Recoverable share = loss × conversion %. Indicative only.",
+      "fullCalculatorLink": "Calculate in detail with your own numbers →"
     },
     "steps": {
       "title": "Live in 5 minutes",
@@ -144,7 +146,8 @@
       "linkGdpr": "GDPR",
       "linkSecurity": "Security",
       "rights": "© 2026 Vahti AI. All rights reserved.",
-      "demoNote": "Demo — content and figures are examples."
+      "demoNote": "Demo — content and figures are examples.",
+      "linkCalculator": "Lost revenue calculator"
     }
   },
   "Modules": {
@@ -1119,5 +1122,23 @@
     "errNotFound": "This appointment can no longer be cancelled. Please contact the clinic if needed.",
     "errRateLimited": "Too many attempts. Please try again later or contact the clinic.",
     "errGeneric": "Something went wrong. Please try again in a moment."
+  },
+  "Calculator": {
+    "eyebrow": "Calculator",
+    "title": "Lost revenue calculator",
+    "lead": "Estimate how much revenue is left on the table when enquiries don't turn into bookings. Enter your clinic's own numbers.",
+    "leadsLabel": "New enquiries (leads) per month",
+    "currentLabel": "Current conversion (lead to patient)",
+    "targetLabel": "Target conversion",
+    "avgLabel": "Average revenue per patient",
+    "currencyLabel": "Currency",
+    "monthlyLabel": "Revenue missed per month",
+    "yearlyLabel": "Annual potential (monthly × 12)",
+    "patientsLabel": "Additional patients per month",
+    "targetNotAbove": "The target conversion must be higher than the current one for the calculation to show a difference.",
+    "formulaTitle": "Formula",
+    "formula": "leads per month × (target conversion − current conversion) × average revenue per patient. Costs (such as the price of Vahti AI) are not deducted.",
+    "disclaimer": "This is a scenario estimate, not a promise or a guarantee of results. Actual results depend on the clinic's services, pricing, demand and operations.",
+    "cta": "Book a demo"
   }
 }

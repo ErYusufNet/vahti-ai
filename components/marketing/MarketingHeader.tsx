@@ -31,6 +31,7 @@ export function MarketingHeader() {
           <Link href="/for-clinics">{t("forClinics")}</Link>
           <Link href="/modules">{t("modules")}</Link>
           <Link href="/pricing">{t("pricing")}</Link>
+          <Link href="/calculator">{t("calculator")}</Link>
           <Link href="/partners">{t("partners")}</Link>
           <Link href="/demo">{t("demo")}</Link>
           <Link href={securityPath(locale)}>{t("security")}</Link>

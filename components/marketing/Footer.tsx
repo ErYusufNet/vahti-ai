@@ -31,6 +31,9 @@ export async function Footer() {
                 <Link href="/pricing">{t("linkPricing")}</Link>
               </li>
               <li>
+                <Link href="/calculator">{t("linkCalculator")}</Link>
+              </li>
+              <li>
                 <Link href="/demo">{t("linkDemo")}</Link>
               </li>
               <li>

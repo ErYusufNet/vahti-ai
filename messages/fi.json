@@ -15,7 +15,8 @@
       "security": "Tietoturva",
       "login": "Kirjaudu",
       "signup": "Aloita",
-      "dashboard": "Hallintapaneeliin"
+      "dashboard": "Hallintapaneeliin",
+      "calculator": "Laskuri"
     },
     "hero": {
       "badge": "Tekoälyvastaanotto terveydenhuoltoon",
@@ -81,7 +82,8 @@
       "monthly": "kuukaudessa",
       "yearly": "vuodessa",
       "recovered": "Loppuosa jää edelleen menetykseksi ilman nopeampaa vastausta.",
-      "note": "Laskelma: kuukausittainen tappio = keskiarvo × menetetyt / viikko × 4,33 viikkoa. Pelastettava osuus = tappio × muuntuma-%. Suuntaa antava."
+      "note": "Laskelma: kuukausittainen tappio = keskiarvo × menetetyt / viikko × 4,33 viikkoa. Pelastettava osuus = tappio × muuntuma-%. Suuntaa antava.",
+      "fullCalculatorLink": "Laske tarkemmin omilla luvuillasi →"
     },
     "steps": {
       "title": "Live 5 minuutissa",
@@ -144,7 +146,8 @@
       "linkGdpr": "GDPR",
       "linkSecurity": "Tietoturva",
       "rights": "© 2026 Vahti AI. Kaikki oikeudet pidätetään.",
-      "demoNote": "Demo — sisältö ja luvut ovat esimerkkejä."
+      "demoNote": "Demo — sisältö ja luvut ovat esimerkkejä.",
+      "linkCalculator": "Tulonmenetyslaskuri"
     }
   },
   "Modules": {
@@ -1119,5 +1122,23 @@
     "errNotFound": "Tätä aikaa ei voi enää perua. Ota tarvittaessa yhteyttä klinikkaan.",
     "errRateLimited": "Liian monta yritystä. Yritä myöhemmin uudelleen tai ota yhteyttä klinikkaan.",
     "errGeneric": "Jokin meni vikaan. Yritä hetken päästä uudelleen."
+  },
+  "Calculator": {
+    "eyebrow": "Laskuri",
+    "title": "Tulonmenetyslaskuri",
+    "lead": "Arvioi, kuinka paljon tuloa jää saamatta, kun yhteydenotot eivät muutu varauksiksi. Syötä klinikkasi omat luvut.",
+    "leadsLabel": "Uudet yhteydenotot (liidit) kuukaudessa",
+    "currentLabel": "Nykyinen konversio (liidistä potilaaksi)",
+    "targetLabel": "Tavoitekonversio",
+    "avgLabel": "Keskimääräinen tulo potilasta kohden",
+    "currencyLabel": "Valuutta",
+    "monthlyLabel": "Saamatta jäävä tulo kuukaudessa",
+    "yearlyLabel": "Vuotuinen potentiaali (kk × 12)",
+    "patientsLabel": "Lisäpotilaita kuukaudessa",
+    "targetNotAbove": "Tavoitekonversion on oltava nykyistä suurempi, jotta laskelma näyttää eron.",
+    "formulaTitle": "Laskentakaava",
+    "formula": "liidit kuukaudessa × (tavoitekonversio − nykyinen konversio) × keskitulo potilasta kohden. Kustannuksia (esim. Vahti AI:n hintaa) ei ole vähennetty.",
+    "disclaimer": "Laskelma on skenaarioarvio, ei lupaus eikä takuu tuloksista. Todellinen tulos riippuu klinikan palveluista, hinnoittelusta, kysynnästä ja toiminnasta.",
+    "cta": "Varaa esittely"
   }
 }
