@@ -14,6 +14,9 @@ import {
   IconSunrise,
   IconCalendar,
   IconStar,
+  IconClipboard,
+  IconHeartPulse,
+  IconBell,
 } from "./icons";
 
 type RunResult = {
@@ -31,7 +34,10 @@ const ICONS: Record<AssistantId, ComponentType<SVGProps<SVGSVGElement>>> = {
   seuranta: IconRepeatArrows,
   heratys: IconSunrise,
   ajanhallinta: IconCalendar,
-  palaute: IconStar,
+  esivalmistelu: IconClipboard,
+  jalkihoito: IconHeartPulse,
+  arvostelut: IconStar,
+  kontrollikutsu: IconBell,
 };
 
 /**
@@ -94,17 +100,22 @@ export function AssistantsView({
                   <h2 className="assistant-card__name">{t(`${a.id}Name`)}</h2>
                   <div className="assistant-card__role">{t(`${a.id}Role`)}</div>
                 </div>
-                <span
-                  className={`quality-badge quality-badge--${level}`}
-                  title={t("qualityHint")}
-                >
-                  {a.qualityScore}
-                  <small>{t("qualityLabel")}</small>
-                </span>
+                {!a.noStats && (
+                  <span
+                    className={`quality-badge quality-badge--${level}`}
+                    title={t("qualityHint")}
+                  >
+                    {a.qualityScore}
+                    <small>{t("qualityLabel")}</small>
+                  </span>
+                )}
               </header>
 
               <p className="assistant-card__desc">{t(`${a.id}Desc`)}</p>
 
+              {a.noStats ? (
+                <p className="assistant-flow__note">{t("noStatsYet")}</p>
+              ) : (
               <dl className="assistant-card__metrics">
                 <div>
                   <dt>{t("metricConversations")}</dt>
@@ -119,6 +130,7 @@ export function AssistantsView({
                   <dd>{pf.format(a.conversionRate)} %</dd>
                 </div>
               </dl>
+              )}
 
               <div className="assistant-card__highlight">
                 <span className={`pill ${active ? "pill--ok" : "pill--muted"}`}>

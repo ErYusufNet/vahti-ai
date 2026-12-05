@@ -13,6 +13,23 @@ import { sendWhatsAppText } from "@/lib/integrations/whatsapp";
 import { getWorkflowDef, messageFor } from "./definitions";
 import { isContactOptedOut, isMarketingWorkflow, optedOutPhoneKeys } from "@/lib/compliance";
 import {
+  runArvostelut,
+  runEsivalmistelu,
+  runJalkihoito,
+  runKontrollikutsu,
+  type FlowOpts,
+  type FlowResult,
+} from "./care-flows";
+import { mockCareTemplates, pickTemplate } from "@/lib/care-templates";
+
+/** Görev 2 — hoitopolun avustajat (lib/workflows/care-flows.ts). */
+const CARE_FLOWS: Record<string, (o: FlowOpts) => Promise<FlowResult>> = {
+  esivalmistelu: runEsivalmistelu,
+  jalkihoito: runJalkihoito,
+  arvostelut: runArvostelut,
+  kontrollikutsu: runKontrollikutsu,
+};
+import {
   leads as MOCK_LEADS,
   conversations as MOCK_CONVS,
 } from "@/lib/mock/data";
@@ -183,6 +200,10 @@ export async function runWorkflow(
       }
       matched.push({ kohde: lead.isim ?? lead.id, syy: "60 pv ilman kontaktia", kanava, toimitus });
     }
+  } else if (CARE_FLOWS[def.id]) {
+    const r = await CARE_FLOWS[def.id]({ dryRun, klinikId: opts.klinikId, optedOut });
+    matched.push(...r.matched);
+    sent += r.sent;
   }
 
   // Loki
@@ -243,7 +264,34 @@ function simulateWithMock(id: string, nimi: string): WorkflowRunResult {
   } else if (id === "reaktivointi") {
     matched = MOCK_CONVS.slice(0, 2).map((c) => ({
       kohde: c.isim,
-      syy: "Hiljainen liidi (simulaatio)",
+      syy: "Hiljainen liidi, markkinointilupa (simulaatio)",
+      kanava: "simulaatio",
+    }));
+  } else if (id === "esivalmistelu" || id === "jalkihoito") {
+    // Näyttää, mikä HYVÄKSYTTY ohje valittaisiin kunkin liidin palvelulle.
+    const tpls = mockCareTemplates();
+    matched = MOCK_LEADS.filter((l) => l.pipelineAsamasi === "ajanvaraus").map((l) => {
+      const tpl = pickTemplate(tpls, id, l.palvelu);
+      return {
+        kohde: `${l.isim} — ${l.palvelu}`,
+        syy: tpl
+          ? id === "esivalmistelu"
+            ? "Vaihe d1 + valmiuskysymys (simulaatio)"
+            : "Jälkihoito, päivä 1 (simulaatio)"
+          : "Ei hyväksyttyä ohjetta — ei lähetettäisi",
+        kanava: "simulaatio",
+      };
+    });
+  } else if (id === "arvostelut") {
+    matched = MOCK_LEADS.filter((l) => l.pipelineAsamasi === "ajanvaraus").map((l) => ({
+      kohde: l.isim,
+      syy: "Käynti päättynyt — kysymys + sama arvostelulinkki kaikille (simulaatio)",
+      kanava: "simulaatio",
+    }));
+  } else if (id === "kontrollikutsu") {
+    matched = MOCK_LEADS.filter((l) => l.pipelineAsamasi === "hoivaus").map((l) => ({
+      kohde: l.isim,
+      syy: "Viimeisestä käynnistä > 12 kk, markkinointilupa (simulaatio)",
       kanava: "simulaatio",
     }));
   }

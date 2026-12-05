@@ -1,11 +1,11 @@
 /**
- * GÖREV A — "AI-avustajat": aiemmat työnkulut (lib/mock/data.ts `workflows`)
- * uudelleenbrändättynä kuudeksi avustajaksi. Työnkulkuja EI poistettu —
- * jokainen avustaja viittaa `workflowIds`-kentällä olemassa oleviin
- * automaatioihin, joita voi edelleen ajaa (lib/workflows/runner.ts).
+ * GÖREV A — "AI-avustajat": työnkulut (lib/workflows/definitions.ts
+ * WORKFLOW_DEFS) ryhmiteltynä avustajiksi. Jokainen `workflowIds`-viittaus
+ * osoittaa OLEMASSA olevaan, ajettavaan työnkulkuun (lib/workflows/runner.ts).
  *
  * Tunnusluvut ovat mock-dataa (kuukausi). Kun päällekkäistä dataa on jo
- * olemassa (työnkulkujen ajokerrat), se luetaan sieltä.
+ * olemassa (työnkulkujen ajokerrat), se luetaan sieltä. Uusilla avustajilla
+ * (noStats) ei ole vielä tilastoja — niille ei keksitä lukuja.
  */
 import { workflows } from "@/lib/mock/data";
 import { calculateQualityScore } from "@/lib/quality-score";
@@ -16,7 +16,10 @@ export type AssistantId =
   | "seuranta"
   | "heratys"
   | "ajanhallinta"
-  | "palaute";
+  | "esivalmistelu"
+  | "jalkihoito"
+  | "arvostelut"
+  | "kontrollikutsu";
 
 export type AssistantDef = {
   id: AssistantId;
@@ -32,6 +35,8 @@ export type AssistantDef = {
   avgResponseSec: number;
   /** Avustajakohtainen lisätieto (Assistants.<id>Highlight, ICU-parametrit). */
   highlight: Record<string, number>;
+  /** Uusi avustaja: ei vielä tilastoja → mittarit ja laatupisteet piilotetaan. */
+  noStats?: boolean;
 };
 
 const runs = (id: string) => workflows.find((w) => w.id === id)?.ajokerrat ?? 0;
@@ -72,20 +77,20 @@ export const ASSISTANTS: AssistantDef[] = [
   },
   {
     id: "ajanhallinta",
-    workflowIds: ["ajanvaraus-muistutus", "peruuntuneen-seuranta"],
+    // Peruuntuneen ajan täyttö jonosta tapahtuu peruutuksen yhteydessä (lib/waitlist.ts),
+    // ei erillisenä ajastettuna työnkulkuna.
+    workflowIds: ["ajanvaraus-muistutus"],
     conversations: runs("ajanvaraus-muistutus"),
     appointments: 764,
     avgResponseSec: 120,
     highlight: { refilled: 23 },
   },
-  {
-    id: "palaute",
-    workflowIds: ["tyytyvaisyyskysely"],
-    conversations: 318,
-    appointments: 64,
-    avgResponseSec: 60,
-    highlight: { nps: 64, escalated: 5 },
-  },
+  // Görev 2 — hoitopolun avustajat. Entinen "Palaute"-avustaja (viittasi olemattomaan
+  // tyytyvaisyyskysely-työnkulkuun) korvattiin Arvostelut-avustajalla.
+  { id: "esivalmistelu", workflowIds: ["esivalmistelu"], conversations: 0, appointments: 0, avgResponseSec: 0, highlight: {}, noStats: true },
+  { id: "jalkihoito", workflowIds: ["jalkihoito"], conversations: 0, appointments: 0, avgResponseSec: 0, highlight: {}, noStats: true },
+  { id: "arvostelut", workflowIds: ["arvostelut"], conversations: 0, appointments: 0, avgResponseSec: 0, highlight: {}, noStats: true },
+  { id: "kontrollikutsu", workflowIds: ["kontrollikutsu"], conversations: 0, appointments: 0, avgResponseSec: 0, highlight: {}, noStats: true },
 ];
 
 export type AssistantWithStats = AssistantDef & {

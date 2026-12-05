@@ -4,7 +4,10 @@ import { integrationStatus, env } from "@/lib/env";
 import { isDbAvailable } from "@/lib/db";
 import { getBackupNumber, assigneeCounts } from "@/lib/callbacks";
 import { getMonthlyUsage } from "@/lib/usage";
-import { getNotificationSettings } from "@/lib/clinic-settings";
+import { getCareSettings, getNotificationSettings } from "@/lib/clinic-settings";
+import { listCareTemplates } from "@/lib/care-templates";
+import { CareSettingsForm } from "@/components/dashboard/CareSettingsForm";
+import { CareTemplatesManager } from "@/components/dashboard/CareTemplatesManager";
 import { ShareLinkCard } from "@/components/dashboard/ShareLinkCard";
 import { BackupNumberForm } from "@/components/dashboard/BackupNumberForm";
 import { NotificationSettingsForm } from "@/components/dashboard/NotificationSettingsForm";
@@ -47,6 +50,8 @@ export default async function SettingsPage() {
   const cbCounts = await assigneeCounts();
   const usage = await getMonthlyUsage();
   const notifySettings = await getNotificationSettings();
+  const careSettings = await getCareSettings();
+  const { templates: careTemplates } = await listCareTemplates();
 
   const roleLabel = (r: string) =>
     r === "omistaja"
@@ -165,6 +170,22 @@ export default async function SettingsPage() {
     </>
   );
 
+  // Görev 2 — hoitopolun avustajat: arvostelulinkki, ajoitus, kontrollikutsu, hoito-ohjeet.
+  const assistantsTab = (
+    <>
+      <div className="card" style={{ marginBottom: "1.2rem" }}>
+        <div className="section-title">{t("careTitle")}</div>
+        <p className="dash-page-sub">{t("careSub")}</p>
+        <CareSettingsForm initial={careSettings} canSave={dbUp} />
+      </div>
+      <div className="card">
+        <div className="section-title">{t("careTplTitle")}</div>
+        <p className="dash-page-sub">{t("careTplSub")}</p>
+        <CareTemplatesManager initial={careTemplates} />
+      </div>
+    </>
+  );
+
   const usageTab = (
     <div className="card">
       <div className="section-title">{t("usageTitle")}</div>
@@ -206,6 +227,7 @@ export default async function SettingsPage() {
       <SettingsTabs
         tabs={[
           { id: "general", label: t("tabGeneral"), content: generalTab },
+          { id: "assistants", label: t("tabAssistants"), content: assistantsTab },
           { id: "usage", label: t("tabUsage"), content: usageTab },
         ]}
       />

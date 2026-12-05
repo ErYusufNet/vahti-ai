@@ -307,15 +307,18 @@ export type Workflow = {
   viimeinenAjo: string | null;
 };
 
-// id:t vastaavat lib/workflows/definitions.ts:ää niille 3:lle, jotka on
-// toteutettu oikeasti (Görev 8). Loput 3 ovat vielä suunnitelmia.
+// id:t vastaavat lib/workflows/definitions.ts:n WORKFLOW_DEFS-määrittelyjä —
+// jokainen tässä listattu työnkulku on toteutettu (lib/workflows/runner.ts).
 export const workflows: Workflow[] = [
   { id: "ensikontaktisoitto", nimi: "Ensikontaktisoitto", kuvaus: "Soittaa uudelle liidille automaattisesti 60 sekunnin sisällä yhteydenotosta.", liipaisin: "Uusi liidi luotu", tila: "luonnos", ajokerrat: 0, viimeinenAjo: null },
   { id: "kuuma-seuranta", nimi: "Kuuma seuranta", kuvaus: "Lähettää seurantaviestin liidille (vaihe kuuma/arviointi), johon ei ole oltu yhteydessä 4 tuntiin.", liipaisin: "Ei kontaktia 4 h", tila: "aktiivinen", ajokerrat: 342, viimeinenAjo: "2026-09-10T03:15:00Z" },
   { id: "ajanvaraus-muistutus", nimi: "Ajanvarausmuistutus", kuvaus: "Muistuttaa varatusta ajasta, kun käyntiin on alle 24 tuntia.", liipaisin: "Aika alkaa < 24 h", tila: "aktiivinen", ajokerrat: 891, viimeinenAjo: "2026-09-10T06:30:00Z" },
-  { id: "peruuntuneen-seuranta", nimi: "Peruuntuneen seuranta", kuvaus: "Ottaa yhteyttä, jos potilas ei saapunut varatulle ajalle (no-show).", liipaisin: "Aika ohitettu ilman saapumista", tila: "luonnos", ajokerrat: 0, viimeinenAjo: null },
-  { id: "tyytyvaisyyskysely", nimi: "Tyytyväisyyskysely", kuvaus: "Lähettää lyhyen palautekyselyn hoidon jälkeen.", liipaisin: "Käynti merkitty valmiiksi", tila: "luonnos", ajokerrat: 0, viimeinenAjo: null },
   { id: "reaktivointi", nimi: "Reaktivointi", kuvaus: "Ottaa yhteyttä liideihin, joihin ei ole oltu yhteydessä yli 60 päivään.", liipaisin: "60 pv ilman kontaktia", tila: "luonnos", ajokerrat: 12, viimeinenAjo: "2026-08-20T10:00:00Z" },
+  // Görev 2 — hoitopolun avustajat (lib/workflows/care-flows.ts). Uusia: ei vielä ajokertoja.
+  { id: "esivalmistelu", nimi: "Esivalmistelu", kuvaus: "Valmisteluohje 7, 2 ja 1 pv ennen käyntiä sekä käyntipäivän aamuna + valmiuskysymys.", liipaisin: "Käyntiin 7 / 2 / 1 pv tai käyntipäivän aamu", tila: "aktiivinen", ajokerrat: 0, viimeinenAjo: null },
+  { id: "jalkihoito", nimi: "Jälkihoito", kuvaus: "Jälkihoito-ohje hoitoa seuraavana päivänä, kriittisinä päivinä ja ennen kontrollia.", liipaisin: "Hoidosta 1 pv / kriittinen päivä / kontrolli huomenna", tila: "aktiivinen", ajokerrat: 0, viimeinenAjo: null },
+  { id: "arvostelut", nimi: "Arvostelut", kuvaus: "Tyytyväisyyskysymys ja sama Google-arvostelulinkki kaikille käynnin jälkeen.", liipaisin: "Käynti päättynyt", tila: "aktiivinen", ajokerrat: 0, viimeinenAjo: null },
+  { id: "kontrollikutsu", nimi: "Kontrollikutsu", kuvaus: "Kutsu kontrollikäynnille, kun viimeisestä käynnistä on yli N kk.", liipaisin: "Viimeisestä käynnistä > N kk", tila: "luonnos", ajokerrat: 0, viimeinenAjo: null },
 ];
 
 /** Näiden työnkulkujen "Aja"-nappi suorittaa oikean logiikan (lib/workflows/runner.ts). */
@@ -324,6 +327,10 @@ export const IMPLEMENTED_WORKFLOWS = new Set([
   "kuuma-seuranta",
   "ajanvaraus-muistutus",
   "reaktivointi",
+  "esivalmistelu",
+  "jalkihoito",
+  "arvostelut",
+  "kontrollikutsu",
 ]);
 
 // --- Yleiskatsauksen tunnusluvut -------------------------------------

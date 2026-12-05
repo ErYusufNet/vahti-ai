@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { runAgent } from "@/lib/agent/claude";
+import { runAgent, detectLanguage } from "@/lib/agent/claude";
+import { handleWorkflowReply } from "@/lib/workflows/replies";
 import { appendConversationTurn } from "@/lib/conversations";
 import {
   parseInboundMessage,
@@ -86,6 +87,32 @@ export async function POST(req: Request) {
     });
     await logUsage("whatsapp", 1);
     return NextResponse.json({ ok: true, handled: guard.kind, delivery: guardDelivery });
+  }
+
+  // 0b) Vastaus avustajan kysymykseen (valmius / jälkihoito-oire / tyytyväisyys).
+  const wfReply = await handleWorkflowReply({
+    contact: inbound.from,
+    text: inbound.text,
+    language: detectLanguage(inbound.text),
+    name: inbound.name,
+  });
+  if (wfReply) {
+    let wfDelivery = "error";
+    try {
+      wfDelivery = (await sendWhatsAppText(inbound.from, wfReply.reply)).mode;
+    } catch (err) {
+      console.error("[whatsapp] avustajavastaus epäonnistui:", err);
+    }
+    await appendConversationTurn({
+      channel: "whatsapp",
+      contact: inbound.from,
+      name: inbound.name,
+      lang: detectLanguage(inbound.text),
+      userText: inbound.text,
+      aiText: wfReply.reply,
+    });
+    await logUsage("whatsapp", 1);
+    return NextResponse.json({ ok: true, handled: wfReply.handled, delivery: wfDelivery });
   }
 
   // 1) Agentti

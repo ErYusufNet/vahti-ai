@@ -29,6 +29,12 @@ model Klinik {
   aiDili            String   @default("fi")
   saatDilimi        String   @default("Europe/Helsinki")
   plan              String   @default("essential")
+  // Arvostelut-avustaja: sama Google-arvostelulinkki kaikille kysytyille (ei review gatingia).
+  googleReviewUrl   String?
+  // Milloin tyytyväisyyskysymys lähetetään: "same_day" (käynnin jälkeen) | "next_day"
+  arvosteluAjoitus  String   @default("same_day")
+  // Kontrollikutsu (recall): kutsu, kun viimeisestä käynnistä on kulunut N kuukautta.
+  kontrollikutsuKk  Int      @default(12)
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
@@ -42,6 +48,7 @@ model Klinik {
   aukioloajat     BusinessHours[]
   auditLogs       AuditLog[]
   adminAccessLogs AdminAccessLog[]
+  hoitoOhjeet     HoitoOhje[]
 }
 
 /// GÖREV A — selaimen puhelu-widgetistä jätetty yhteydenottopyyntö.
@@ -108,6 +115,8 @@ model Lead {
   // ovat tiedottamista eivätkä vaadi lupaa.
   marketingConsent Boolean   @default(false)
   consentSource    String? // mistä lupa saatiin, esim. "web_form", "whatsapp", "staff"
+  // Kontrollikutsu (recall): milloin kutsu viimeksi lähetettiin (ei uudelleen ennen N kk).
+  kontrollikutsuAt DateTime?
   // Tietojen säilytys (lib/retention.ts): asetetaan, kun henkilötiedot on anonymisoitu.
   anonymizedAt     DateTime?
   createdAt        DateTime  @default(now())
@@ -162,30 +171,40 @@ model KnowledgeEntry {
 
 /// Görev 6 — paikallinen kopio Google Calendar -varauksesta.
 model Appointment {
-  id                 String    @id @default(cuid())
-  klinikId           String
-  leadId             String?
-  potilaanNimi       String
-  palvelu            String
-  alkaa              DateTime
-  kestoMin           Int       @default(30) // käynnin pituus — vapaiden aikojen laskentaan
-  puhelin            String? // potilaan puhelin (agentin create_appointment)
-  yhteystieto        String?
-  calendarEventId    String? // Google Calendar -tapahtuman id (jos luotu)
-  lahde              String    @default("agent") // agent | manual | voice | whatsapp
-  muistutettu        Boolean   @default(false)
+  id                     String    @id @default(cuid())
+  klinikId               String
+  leadId                 String?
+  potilaanNimi           String
+  palvelu                String
+  alkaa                  DateTime
+  kestoMin               Int       @default(30) // käynnin pituus — vapaiden aikojen laskentaan
+  puhelin                String? // potilaan puhelin (agentin create_appointment)
+  yhteystieto            String?
+  calendarEventId        String? // Google Calendar -tapahtuman id (jos luotu)
+  lahde                  String    @default("agent") // agent | manual | voice | whatsapp
+  muistutettu            Boolean   @default(false)
   // Task 6 placeholder (Görev E, randevu bildirim sistemi): pending | synced | not_configured.
   // Pysyy "not_configured"-tilassa kunnes Google Calendar OAuth on oikeasti kytketty.
-  calendarSyncStatus String    @default("not_configured")
+  calendarSyncStatus     String    @default("not_configured")
   // Tila: odottaa (bekliyor) | varattu (onaylı) | peruttu (iptal)
   //   + GÖREV D: taytetty_jonosta (peruttu aika, jonka tilalle jonosta täytettiin
   //   uusi potilas) | jonosta (jonosta täytetty uusi varaus).
   // Aikaa varaavat: odottaa, varattu, jonosta (ks. lib/schedule/availability.ts).
-  tila               String    @default("varattu")
-  korvattuAjallaId   String? // taytetty_jonosta → jonosta tehdyn uuden varauksen id
+  tila                   String    @default("varattu")
+  korvattuAjallaId       String? // taytetty_jonosta → jonosta tehdyn uuden varauksen id
+  // Esivalmistelu-avustaja: lähetetyt vaiheet ("d7" | "d2" | "d1" | "aamu") + valmiuskysymys.
+  esivalmisteluLahetetty String[]  @default([])
+  valmiusKysyttyAt       DateTime?
+  valmiusVastaus         String? // "valmis" | "ei_valmis"
+  // Jälkihoito-avustaja: lähetetyt vaiheet ("p1", "p3", "kontrolli" …) ja viimeisin lähetys.
+  jalkihoitoLahetetty    String[]  @default([])
+  jalkihoitoViimeksiAt   DateTime?
+  // Arvostelut-avustaja: tyytyväisyyskysymys + arvostelulinkki lähetetty / potilaan vastaus.
+  arvosteluKysyttyAt     DateTime?
+  arvosteluVastaus       String? // "myonteinen" | "kielteinen" | "muu"
   // Tietojen säilytys (lib/retention.ts): asetetaan, kun henkilötiedot on anonymisoitu.
-  anonymizedAt       DateTime?
-  createdAt          DateTime  @default(now())
+  anonymizedAt           DateTime?
+  createdAt              DateTime  @default(now())
 
   klinik Klinik @relation(fields: [klinikId], references: [id], onDelete: Cascade)
   lead   Lead?  @relation(fields: [leadId], references: [id], onDelete: SetNull)
@@ -300,4 +319,26 @@ model AdminAccessLog {
 
   @@index([klinikId, createdAt])
   @@index([superadminId, createdAt])
+}
+
+/// Klinikan hyväksymä hoito-ohje: esivalmistelu (ennen käyntiä) tai jälkihoito.
+/// Avustajat lähettävät VAIN hyväksyttyjä ohjeita (hyvaksytty = true). Ohje valitaan
+/// ajanvarauksen palvelun mukaan (palvelu "*" = oletus kaikille palveluille).
+model HoitoOhje {
+  id           String    @id @default(cuid())
+  klinikId     String
+  tyyppi       String // "esivalmistelu" | "jalkihoito"
+  palvelu      String // esim. "Implantti", "*" = kaikki
+  ohje         String // potilaalle lähetettävä teksti
+  // Jälkihoito: kriittiset toipumispäivät hoidon jälkeen (oletus [1, 3, 7]).
+  paivat       Int[]     @default([])
+  hyvaksytty   Boolean   @default(false)
+  hyvaksyttyAt DateTime?
+  hyvaksyja    String? // hyväksyjän sähköposti
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  klinik Klinik @relation(fields: [klinikId], references: [id], onDelete: Cascade)
+
+  @@index([klinikId, tyyppi])
 }

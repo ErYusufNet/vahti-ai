@@ -72,3 +72,21 @@ export async function sendPatientAppointmentSms(
     return { sent: false, error: String(err) };
   }
 }
+
+/**
+ * Yleinen tekstiviesti potilaalle (avustajien viestit, kun WhatsApp ei ole
+ * käytössä). Sama käytös kuin yllä: ilman Twilio-avaimia ei lähetetä.
+ */
+export async function sendSms(to: string, body: string): Promise<{ sent: boolean; error?: string }> {
+  if (!isTwilioConfigured()) return { sent: false };
+  const e164 = toE164(to);
+  if (!e164) return { sent: false, error: "invalid-number" };
+  try {
+    const client = twilio(env.twilioSid()!, env.twilioAuthToken()!);
+    await client.messages.create({ to: e164, from: env.twilioPhoneNumber()!, body: body.slice(0, 1500) });
+    return { sent: true };
+  } catch (err) {
+    console.error("[notify:sms] SMS epäonnistui:", err);
+    return { sent: false, error: String(err) };
+  }
+}
