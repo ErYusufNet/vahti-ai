@@ -2388,3 +2388,52 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* --- Görev 5: kuukausi/vuosi-laskutus --- */
+.mkt-billing {
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0 auto 1.6rem;
+  padding: 0.3rem;
+  width: fit-content;
+  max-width: 100%;
+  flex-wrap: wrap;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+.mkt-billing__opt {
+  border: 0;
+  background: transparent;
+  padding: 0.55rem 1.1rem;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.mkt-billing__opt.is-active {
+  background: var(--ink);
+  color: #fff;
+}
+.mkt-billing__opt:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+}
+.mkt-billing__save {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+}
+.mkt-plan-card__billed {
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin-top: 0.2rem;
+}

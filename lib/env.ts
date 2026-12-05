@@ -85,6 +85,9 @@ export const env = {
   retentionCronEnabled: () => get("ENABLE_RETENTION_CRON") === "true",
   /** Ulkoisen ajastimen (esim. Vercel Cron) Bearer-token /api/admin/retention-reittiin. */
   cronSecret: () => get("CRON_SECRET"),
+
+  /** Görev 5 — rahat takaisin -takuu /pricing-sivulla. Liiketoimintapäätös: OLETUKSENA POIS. */
+  moneyBackGuaranteeEnabled: () => get("MONEY_BACK_GUARANTEE_ENABLED") === "true",
 };
 
 export type IntegrationName =

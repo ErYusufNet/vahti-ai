@@ -411,9 +411,14 @@
     "valWaMsgB": "5,000",
     "valWaMsgX": "Unlimited",
     "overageNote": "Usage beyond quota: €0.15–0.20/min voice, €0.02/WhatsApp message.",
-    "trustBadge1": "30-day money-back guarantee",
     "trustBadge2": "No long-term contract — cancel anytime",
-    "trustBadge3": "Live in 24–48 hours"
+    "trustBadge3": "Live in 24–48 hours",
+    "trustBadgeGuarantee": "{days}-day money-back guarantee",
+    "billingLabel": "Billing period",
+    "billingMonthly": "Monthly",
+    "billingAnnual": "Annually",
+    "billingSave": "save {pct}%",
+    "billedAnnually": "billed annually at {total} (excl. VAT)"
   },
   "ForClinics": {
     "eyebrow": "Healthcare clinics",

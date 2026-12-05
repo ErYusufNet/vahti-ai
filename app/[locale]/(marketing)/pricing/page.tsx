@@ -5,6 +5,8 @@ import { Reveal } from "@/components/marketing/Reveal";
 import { PlanCards } from "@/components/marketing/PlanCards";
 import { PricingTable } from "@/components/marketing/PricingTable";
 import { IconCheck } from "@/components/marketing/icons";
+import { env } from "@/lib/env";
+import { MONEY_BACK_GUARANTEE_DAYS } from "@/lib/pricing";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Pricing");
@@ -14,6 +16,12 @@ export async function generateMetadata(): Promise<Metadata> {
 /** GÖREV A — /[locale]/pricing */
 export default async function PricingPage() {
   const t = await getTranslations("Pricing");
+  // Rahat takaisin -takuu näytetään vain, kun se on erikseen kytketty päälle (oletus pois).
+  const trustBadges = [
+    ...(env.moneyBackGuaranteeEnabled() ? [t("trustBadgeGuarantee", { days: MONEY_BACK_GUARANTEE_DAYS })] : []),
+    t("trustBadge2"),
+    t("trustBadge3"),
+  ];
 
   return (
     <>
@@ -32,7 +40,7 @@ export default async function PricingPage() {
       <section className="mkt-section mkt-section--tight">
         <div className="mkt-shell">
           <Reveal className="mkt-trust-strip" as="div">
-            {[t("trustBadge1"), t("trustBadge2"), t("trustBadge3")].map((label) => (
+            {trustBadges.map((label) => (
               <span key={label} className="mkt-trust-strip__item">
                 <IconCheck />
                 {label}

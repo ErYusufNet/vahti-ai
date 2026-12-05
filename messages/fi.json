@@ -411,9 +411,14 @@
     "valWaMsgB": "5 000",
     "valWaMsgX": "Rajaton",
     "overageNote": "Kiintiön ylittävä käyttö: 0,15–0,20 €/min ääni, 0,02 €/WhatsApp-viesti.",
-    "trustBadge1": "30 päivän rahat takaisin -takuu",
     "trustBadge2": "Ei pitkää sopimusta — peruuta milloin vain",
-    "trustBadge3": "Käyttöönotto 24–48 tunnissa"
+    "trustBadge3": "Käyttöönotto 24–48 tunnissa",
+    "trustBadgeGuarantee": "{days} päivän rahat takaisin -takuu",
+    "billingLabel": "Laskutusjakso",
+    "billingMonthly": "Kuukausittain",
+    "billingAnnual": "Vuosittain",
+    "billingSave": "säästä {pct} %",
+    "billedAnnually": "laskutetaan vuosittain {total} (alv 0 %)"
   },
   "ForClinics": {
     "eyebrow": "Terveydenhuollon klinikat",

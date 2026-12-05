@@ -118,3 +118,26 @@ export const OVERAGE_RATE = {
   voicePerMinEur: "0,15–0,20 €",
   whatsappPerMsgEur: "0,02 €",
 };
+
+// --- Görev 5: vuosilaskutus + rahat takaisin -takuu ---------------------------
+
+/** Vuosilaskutuksen alennus (%) — kuukausihinnat (PLAN_PRICE_EUR) pysyvät ennallaan. */
+export const ANNUAL_DISCOUNT_PCT = 20;
+
+/** Vuosihinta (€, alv 0 %) vuosilaskutuksella; null = räätälöity (Enterprise). */
+export function annualPriceEur(plan: PlanId): number | null {
+  const monthly = PLAN_PRICE_EUR[plan];
+  return monthly === null ? null : Math.round(monthly * 12 * (1 - ANNUAL_DISCOUNT_PCT / 100));
+}
+
+/** Vuosilaskutuksen kuukausikohtainen hinta näyttöä varten (€ / kk, pyöristetty). */
+export function annualMonthlyEquivalentEur(plan: PlanId): number | null {
+  const yearly = annualPriceEur(plan);
+  return yearly === null ? null : Math.round(yearly / 12);
+}
+
+/**
+ * Rahat takaisin -takuu on liiketoimintapäätös → OLETUKSENA POIS. Näytetään vain,
+ * kun ympäristömuuttuja MONEY_BACK_GUARANTEE_ENABLED=true (ks. lib/env.ts).
+ */
+export const MONEY_BACK_GUARANTEE_DAYS = 30;
