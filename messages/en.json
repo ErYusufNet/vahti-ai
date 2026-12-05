@@ -147,7 +147,21 @@
       "linkSecurity": "Security",
       "rights": "© 2026 Vahti AI. All rights reserved.",
       "demoNote": "Demo — content and figures are examples.",
-      "linkCalculator": "Lost revenue calculator"
+      "linkCalculator": "Lost revenue calculator",
+      "linkAssistants": "Assistants",
+      "linkIntegrations": "Integrations"
+    },
+    "rollout": {
+      "title": "Rollout",
+      "subtitle": "We move in four phases so that every assistant fits your clinic's practices before wider use.",
+      "analysisTitle": "Analysis",
+      "analysisDesc": "We review your contact channels, services, booking practices and where in the patient journey the assistants help most.",
+      "setupTitle": "Setup",
+      "setupDesc": "The knowledge base, calendar, messaging channels and the clinic's approved care instructions are connected and tested together.",
+      "pilotTitle": "Controlled start",
+      "pilotDesc": "We start small: staff follow the conversations, can take over any of them and fine-tune the rules.",
+      "scaleTitle": "Scaling",
+      "scaleDesc": "Once things run smoothly, more assistants and channels are added at the clinic's pace."
     }
   },
   "Modules": {
@@ -1075,16 +1089,33 @@
     "priority": "priority {priority}"
   },
   "Integrations": {
-    "title": "Compatible with the systems your clinic already uses",
-    "subtitle": "Two-way sync. No migrations, no double data entry.",
-    "live": "Live",
+    "title": "Integrations",
+    "subtitle": "Active = works today. Coming soon = planned, not yet available.",
+    "live": "Active",
     "soon": "Coming soon",
-    "group_finnish": "Finnish patient record systems",
     "group_messaging": "Messaging channels",
-    "group_calendar": "Calendar & booking",
-    "group_crm": "CRM & marketing",
-    "group_automation": "Automation & data",
-    "note": "Integrations roll out in stages. Tell us which system your clinic uses — we prioritise accordingly."
+    "group_calendar": "Calendar and booking",
+    "group_crm": "CRM",
+    "group_automation": "Automation",
+    "note": "Integrations marked coming soon are not available yet. Tell us which system your clinic uses — we prioritise accordingly.",
+    "group_voiceEmail": "Voice and email",
+    "allLink": "All integrations →",
+    "pageTitle": "Integrations",
+    "pageLead": "See which integrations already work and which are coming. We only mark integrations as active when they are actually implemented.",
+    "activeTitle": "Active integrations",
+    "activeSub": "These work today once the clinic's credentials are connected.",
+    "allTitle": "All integrations",
+    "fallbackNote": "If an integration's credentials are not connected yet, the feature stays in demo mode and nothing is actually sent.",
+    "requestCta": "Ask about an integration",
+    "name_twilio": "Twilio (calls + SMS)",
+    "name_soniox": "Soniox (speech recognition + speech)",
+    "name_resend": "Resend (email)",
+    "desc_whatsapp": "Patients' WhatsApp messages are answered automatically, and the assistants' messages go out over WhatsApp.",
+    "desc_twilio": "Incoming calls to the AI assistant and text messages such as booking confirmations and assistant messages.",
+    "desc_googleCalendar": "Bookings are pushed to the clinic's Google Calendar.",
+    "desc_soniox": "Finnish speech recognition and speech synthesis for calls.",
+    "desc_resend": "Email notifications to the clinic about new bookings.",
+    "group_finnish": "Finnish patient record systems"
   },
   "AdminAccessLog": {
     "title": "Admin access log",
@@ -1140,5 +1171,284 @@
     "formula": "leads per month × (target conversion − current conversion) × average revenue per patient. Costs (such as the price of Vahti AI) are not deducted.",
     "disclaimer": "This is a scenario estimate, not a promise or a guarantee of results. Actual results depend on the clinic's services, pricing, demand and operations.",
     "cta": "Book a demo"
+  },
+  "AssistantPages": {
+    "eyebrow": "AI assistant",
+    "indexTitle": "AI assistants",
+    "indexLead": "Each assistant handles one step of the patient journey. All of them introduce themselves as AI, hand over to a person on request and never give medical advice.",
+    "readMore": "Read more →",
+    "featuresTitle": "What the assistant does",
+    "stepsTitle": "How it works",
+    "escalationTitle": "Handover to staff",
+    "complianceTitle": "Privacy and rules",
+    "faqTitle": "FAQ",
+    "otherTitle": "Other assistants",
+    "commonCompliance": "All assistants: introduce themselves as an AI assistant, give no diagnoses or triage, direct the patient to 112 in an emergency and notify staff. After a STOP message the patient receives no automatic messages or calls.",
+    "ctaTitle": "See the assistant in action",
+    "ctaSub": "In a demo we show how the assistant would work with your clinic's services and practices.",
+    "cta": "Book a demo",
+    "items": {
+      "vastaanotto": {
+        "name": "Reception",
+        "tagline": "Answers patients in chat, on WhatsApp and by phone, also outside opening hours.",
+        "features": [
+          "Answers questions about prices, opening hours and services from the clinic's own knowledge base.",
+          "Checks free times in the calendar before suggesting or booking anything.",
+          "Books the appointment once the patient has confirmed the time and given their name and number.",
+          "Cancels appointments only on channels where the patient's number is verified (phone, WhatsApp)."
+        ],
+        "steps": [
+          "The patient gets in touch via chat, WhatsApp or phone.",
+          "The assistant introduces itself as the clinic's AI assistant and asks how it can help.",
+          "For bookings it checks the calendar and offers only times that are actually free.",
+          "The booking triggers a confirmation to the patient and a notification to the clinic."
+        ],
+        "escalation": [
+          "Patient asks for a person → callback request for staff.",
+          "Emergency → tells the patient to call 112 and notifies staff immediately.",
+          "Staff can take over any conversation, after which the AI does not reply in it."
+        ],
+        "compliance": "The assistant only uses the clinic's approved knowledge base. It does not assess symptoms or recommend treatment.",
+        "faq": [
+          {
+            "q": "Can the assistant double-book?",
+            "a": "No. Availability is checked again right before the booking is saved."
+          },
+          {
+            "q": "What if the assistant doesn't know the answer?",
+            "a": "It does not guess; it directs the patient to the clinic or leaves a callback request."
+          }
+        ]
+      },
+      "pikavastaus": {
+        "name": "Speed-to-lead",
+        "tagline": "Gets back to new enquiries quickly, before interest fades.",
+        "features": [
+          "Detects new leads from every channel.",
+          "Qualifies the need and guides the patient to booking.",
+          "Logs every contact in the lead's history."
+        ],
+        "steps": [
+          "A new lead arrives (chat, WhatsApp, call, form).",
+          "The assistant gets in touch and introduces itself as an AI assistant.",
+          "The need is mapped and the patient is offered free times."
+        ],
+        "escalation": [
+          "Patient asks for a person → callback request for staff.",
+          "Staff can take over the conversation at any time."
+        ],
+        "compliance": "Automatic calling of new leads is in pilot; rollout is agreed with each clinic. People who replied STOP are not contacted.",
+        "faq": [
+          {
+            "q": "Does the assistant already call automatically?",
+            "a": "Automatic calling is in pilot. On messaging channels the assistant replies right away."
+          },
+          {
+            "q": "Can the clinic limit contact hours?",
+            "a": "Yes, contacts are scheduled within the hours agreed with the clinic."
+          }
+        ]
+      },
+      "seuranta": {
+        "name": "Follow-up",
+        "tagline": "Remembers the leads nobody has got back to yet.",
+        "features": [
+          "Finds interested leads who haven't been contacted for a while.",
+          "Sends a short, personal follow-up message.",
+          "Stops immediately if the patient replies STOP."
+        ],
+        "steps": [
+          "A lead is in the 'hot' or 'assessment' stage and hasn't been contacted.",
+          "The assistant sends a follow-up message.",
+          "Replies are handled by the Reception assistant or by staff."
+        ],
+        "escalation": [
+          "A question the knowledge base can't answer → directed to staff.",
+          "Staff can take over the conversation."
+        ],
+        "compliance": "Follow-up relates to the patient's own enquiry. Nothing is sent to people who replied STOP.",
+        "faq": [
+          {
+            "q": "How many messages does it send?",
+            "a": "The clinic sets the rules; nothing is sent to people who opted out."
+          },
+          {
+            "q": "Which channel is used?",
+            "a": "WhatsApp or SMS, depending on what the clinic has enabled."
+          }
+        ]
+      },
+      "heratys": {
+        "name": "Revive",
+        "tagline": "Reminds old leads about the clinic — only those who gave marketing consent.",
+        "features": [
+          "Finds leads who haven't been contacted for a long time and have no booking.",
+          "Messages only people who gave marketing consent.",
+          "Every message includes opt-out instructions."
+        ],
+        "steps": [
+          "The assistant finds quiet leads with valid marketing consent.",
+          "The lead receives a short message and instructions on how to opt out.",
+          "Interested patients are guided to booking."
+        ],
+        "escalation": [
+          "Patient asks for a person → callback request for staff."
+        ],
+        "compliance": "Campaign message: sent only to people with marketing consent, and replying STOP ends messages permanently.",
+        "faq": [
+          {
+            "q": "Is the message sent to every old lead?",
+            "a": "No. Only to those who gave marketing consent and have not opted out."
+          },
+          {
+            "q": "How does a patient opt out?",
+            "a": "By replying STOP (or e.g. PYSÄYTÄ). The opt-out is confirmed by message."
+          }
+        ]
+      },
+      "ajanhallinta": {
+        "name": "Scheduler",
+        "tagline": "Reminds patients of upcoming appointments and fills cancelled slots from the waitlist.",
+        "features": [
+          "Sends a reminder before the appointment.",
+          "Patients can cancel via the link in the confirmation message.",
+          "A cancelled slot is offered to a suitable patient on the waitlist."
+        ],
+        "steps": [
+          "The appointment is booked; the patient gets a confirmation and a cancellation link.",
+          "A reminder goes out before the visit.",
+          "If the appointment is cancelled, it is filled from the waitlist."
+        ],
+        "escalation": [
+          "Booking issues → staff see the events in the calendar and the activity feed."
+        ],
+        "compliance": "Reminders are service information and don't require marketing consent. No automatic messages are sent to people who replied STOP.",
+        "faq": [
+          {
+            "q": "Do reminders require marketing consent?",
+            "a": "No, appointment reminders are service-related information."
+          },
+          {
+            "q": "How is the waitlist patient chosen?",
+            "a": "By service and waitlist priority; people who opted out are skipped."
+          }
+        ]
+      },
+      "esivalmistelu": {
+        "name": "Pre-visit preparation",
+        "tagline": "Sends the clinic's approved preparation instructions at the right time before the visit.",
+        "features": [
+          "Preparation instructions 7, 2 and 1 days before the visit and on the morning of the visit.",
+          "The instruction is picked by the booked service from the clinic's approved templates.",
+          "The day before, the patient is asked whether they are ready."
+        ],
+        "steps": [
+          "The clinic writes and approves instructions per service (e.g. fasting, medication, what to bring).",
+          "The assistant sends the instructions on schedule.",
+          "The day before, the patient replies YES or NO.",
+          "A NO reply → staff are notified."
+        ],
+        "escalation": [
+          "Patient not ready → callback request for staff.",
+          "Health-related questions are directed to staff."
+        ],
+        "compliance": "The assistant only sends instructions approved by the clinic's responsible person. The AI never writes or edits care instructions.",
+        "faq": [
+          {
+            "q": "What if a service has no approved instruction?",
+            "a": "Then no message is sent. The run log records that the instruction is missing."
+          },
+          {
+            "q": "Is marketing consent required?",
+            "a": "No. Preparation instructions relate to the visit the patient booked."
+          }
+        ]
+      },
+      "jalkihoito": {
+        "name": "Aftercare",
+        "tagline": "Stays in touch after treatment and passes symptoms to staff immediately.",
+        "features": [
+          "A message the day after treatment and on the critical recovery days set by the clinic.",
+          "A reminder before the follow-up visit.",
+          "A reply mentioning symptoms is passed to staff immediately."
+        ],
+        "steps": [
+          "The clinic approves aftercare instructions and follow-up days per service.",
+          "The assistant sends the instructions on the agreed days.",
+          "If the patient reports pain, swelling, bleeding or fever, staff get an immediate alert."
+        ],
+        "escalation": [
+          "A reply suggesting a complication → immediate callback request for staff.",
+          "Emergency → tells the patient to call 112 and notifies staff."
+        ],
+        "compliance": "The assistant does not diagnose and never reassures the patient that a symptom is normal. Assessment is always done by staff.",
+        "faq": [
+          {
+            "q": "Does the assistant judge whether a symptom is dangerous?",
+            "a": "No. It passes the message to staff and, in an emergency, tells the patient to call 112."
+          },
+          {
+            "q": "Who decides the follow-up days?",
+            "a": "The clinic, separately for each service."
+          }
+        ]
+      },
+      "arvostelut": {
+        "name": "Reviews",
+        "tagline": "Asks how the visit went and offers everyone the same review link.",
+        "features": [
+          "A satisfaction question on the same day or the next day after the visit (clinic's choice).",
+          "The same Google review link for everyone — no filtering by the answer.",
+          "A negative reply is passed to staff."
+        ],
+        "steps": [
+          "The visit ends.",
+          "The patient receives the question and the review link.",
+          "Negative reply → staff are notified; the link remains available to the patient."
+        ],
+        "escalation": [
+          "Negative feedback → callback request for staff."
+        ],
+        "compliance": "No gifts or discounts for reviews, and the link is never sent only to satisfied patients. Messages go only to people with marketing consent and include opt-out instructions.",
+        "faq": [
+          {
+            "q": "Is the link only sent to satisfied patients?",
+            "a": "No. Everyone who receives the question gets the same link, whatever they answer."
+          },
+          {
+            "q": "Where does negative feedback go?",
+            "a": "To staff as a callback request so they can respond."
+          }
+        ]
+      },
+      "kontrollikutsu": {
+        "name": "Recall",
+        "tagline": "Invites patients to a check-up once the agreed time has passed since their last visit.",
+        "features": [
+          "The clinic chooses the interval in months.",
+          "Invitations only to patients without an upcoming appointment.",
+          "Only with marketing consent; opt-out instructions in every message."
+        ],
+        "steps": [
+          "The assistant finds patients whose last visit was longer ago than the chosen interval.",
+          "The patient receives an invitation and can reply to book.",
+          "The same patient isn't invited again before the next interval."
+        ],
+        "escalation": [
+          "Patient questions go to the Reception assistant or to staff."
+        ],
+        "compliance": "Campaign message: sent only to people with marketing consent. Replying STOP ends the messages.",
+        "faq": [
+          {
+            "q": "How often is the invitation sent?",
+            "a": "Once per interval, which the clinic sets in the settings."
+          },
+          {
+            "q": "What about patients who already have a booking?",
+            "a": "They don't receive an invitation."
+          }
+        ]
+      }
+    }
   }
 }

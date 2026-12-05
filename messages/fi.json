@@ -147,7 +147,21 @@
       "linkSecurity": "Tietoturva",
       "rights": "© 2026 Vahti AI. Kaikki oikeudet pidätetään.",
       "demoNote": "Demo — sisältö ja luvut ovat esimerkkejä.",
-      "linkCalculator": "Tulonmenetyslaskuri"
+      "linkCalculator": "Tulonmenetyslaskuri",
+      "linkAssistants": "Avustajat",
+      "linkIntegrations": "Integraatiot"
+    },
+    "rollout": {
+      "title": "Käyttöönotto",
+      "subtitle": "Etenemme neljässä vaiheessa, jotta jokainen avustaja sopii klinikkasi käytäntöihin ennen laajempaa käyttöä.",
+      "analysisTitle": "Analyysi",
+      "analysisDesc": "Käymme läpi yhteydenottokanavat, palvelut, ajanvarauskäytännöt ja sen, missä potilaan polussa avustajista on eniten hyötyä.",
+      "setupTitle": "Käyttöönotto",
+      "setupDesc": "Tietopankki, kalenteri, viestikanavat ja klinikan hyväksymät hoito-ohjeet kytketään ja testataan yhdessä.",
+      "pilotTitle": "Hallittu aloitus",
+      "pilotDesc": "Aloitamme rajatusti: henkilökunta seuraa keskusteluja, voi ottaa minkä tahansa keskustelun hoitoon ja hioo sääntöjä.",
+      "scaleTitle": "Laajentaminen",
+      "scaleDesc": "Kun toiminta on vakiintunut, otetaan käyttöön lisää avustajia ja kanavia klinikan tahdissa."
     }
   },
   "Modules": {
@@ -1075,16 +1089,33 @@
     "priority": "prioriteetti {priority}"
   },
   "Integrations": {
-    "title": "Kliniikkasi käyttämien järjestelmien kanssa yhteensopiva",
-    "subtitle": "Kaksisuuntainen synkronointi. Ei siirtoja, ei kaksinkertaista tallennusta.",
-    "live": "Käytössä",
-    "soon": "Pian saatavilla",
-    "group_finnish": "Suomalaiset potilastietojärjestelmät",
+    "title": "Integraatiot",
+    "subtitle": "Aktiivinen = toimii jo tänään. Tulossa = suunnitteilla, ei vielä käytettävissä.",
+    "live": "Aktiivinen",
+    "soon": "Tulossa",
     "group_messaging": "Viestintäkanavat",
     "group_calendar": "Kalenteri ja ajanvaraus",
-    "group_crm": "CRM ja markkinointi",
-    "group_automation": "Automaatio ja data",
-    "note": "Integraatiot otetaan käyttöön vaiheittain. Kerro, mitä järjestelmää klinikkasi käyttää — priorisoimme sen mukaan."
+    "group_crm": "CRM",
+    "group_automation": "Automaatio",
+    "note": "Tulossa-merkityt integraatiot eivät ole vielä käytettävissä. Kerro, mitä järjestelmää klinikkasi käyttää — priorisoimme sen mukaan.",
+    "group_voiceEmail": "Puhe ja sähköposti",
+    "allLink": "Kaikki integraatiot →",
+    "pageTitle": "Integraatiot",
+    "pageLead": "Näet täältä, mitkä integraatiot toimivat jo ja mitkä ovat tulossa. Merkitsemme aktiiviseksi vain integraatiot, jotka on oikeasti toteutettu.",
+    "activeTitle": "Aktiiviset integraatiot",
+    "activeSub": "Nämä toimivat jo tänään, kun klinikan tunnukset on kytketty.",
+    "allTitle": "Kaikki integraatiot",
+    "fallbackNote": "Jos integraation tunnuksia ei ole vielä kytketty, toiminto pysyy demotilassa eikä mitään lähetetä oikeasti.",
+    "requestCta": "Kysy integraatiosta",
+    "name_twilio": "Twilio (puhelu + SMS)",
+    "name_soniox": "Soniox (puheentunnistus + puhe)",
+    "name_resend": "Resend (sähköposti)",
+    "desc_whatsapp": "Potilaiden WhatsApp-viesteihin vastataan automaattisesti, ja avustajien viestit lähtevät WhatsAppilla.",
+    "desc_twilio": "Saapuvat puhelut tekoälyavustajalle sekä tekstiviestit, kuten ajanvarausvahvistukset ja avustajien viestit.",
+    "desc_googleCalendar": "Varaukset viedään klinikan Google-kalenteriin.",
+    "desc_soniox": "Suomenkielinen puheentunnistus ja puhesynteesi puheluihin.",
+    "desc_resend": "Sähköposti-ilmoitukset klinikalle uusista ajanvarauksista.",
+    "group_finnish": "Suomalaiset potilastietojärjestelmät"
   },
   "AdminAccessLog": {
     "title": "Ylläpitäjän pääsyloki",
@@ -1140,5 +1171,284 @@
     "formula": "liidit kuukaudessa × (tavoitekonversio − nykyinen konversio) × keskitulo potilasta kohden. Kustannuksia (esim. Vahti AI:n hintaa) ei ole vähennetty.",
     "disclaimer": "Laskelma on skenaarioarvio, ei lupaus eikä takuu tuloksista. Todellinen tulos riippuu klinikan palveluista, hinnoittelusta, kysynnästä ja toiminnasta.",
     "cta": "Varaa esittely"
+  },
+  "AssistantPages": {
+    "eyebrow": "AI-avustaja",
+    "indexTitle": "Tekoälyavustajat",
+    "indexLead": "Jokainen avustaja hoitaa yhden vaiheen potilaan polusta. Kaikki esittäytyvät tekoälyksi, siirtävät asian ihmiselle pyydettäessä eivätkä anna lääketieteellisiä neuvoja.",
+    "readMore": "Lue lisää →",
+    "featuresTitle": "Mitä avustaja tekee",
+    "stepsTitle": "Näin se etenee",
+    "escalationTitle": "Siirto henkilökunnalle",
+    "complianceTitle": "Tietosuoja ja säännöt",
+    "faqTitle": "Usein kysyttyä",
+    "otherTitle": "Muut avustajat",
+    "commonCompliance": "Kaikki avustajat: esittäytyminen tekoälyavustajaksi, ei diagnooseja eikä hoidon tarpeen arviointia, hätätilanteessa ohjaus numeroon 112 ja ilmoitus henkilökunnalle. STOP-viestin jälkeen potilaalle ei lähetetä automaattisia viestejä eikä soiteta.",
+    "ctaTitle": "Katso avustaja toiminnassa",
+    "ctaSub": "Näytämme esittelyssä, miten avustaja toimisi klinikkasi palveluilla ja käytännöillä.",
+    "cta": "Varaa esittely",
+    "items": {
+      "vastaanotto": {
+        "name": "Vastaanotto",
+        "tagline": "Vastaa potilaille chatissa, WhatsAppissa ja puhelimessa myös aukioloaikojen ulkopuolella.",
+        "features": [
+          "Vastaa hinta-, aukiolo- ja palvelukysymyksiin klinikan oman tietopankin perusteella.",
+          "Tarkistaa vapaat ajat kalenterista ennen kuin ehdottaa tai varaa aikaa.",
+          "Varaa ajan, kun potilas on vahvistanut ajan ja antanut nimensä ja numeronsa.",
+          "Peruu ajan vain kanavissa, joissa potilaan numero on vahvistettu (puhelu, WhatsApp)."
+        ],
+        "steps": [
+          "Potilas ottaa yhteyttä chatissa, WhatsAppissa tai puhelimessa.",
+          "Avustaja esittäytyy klinikan tekoälyavustajaksi ja kysyy, miten voi auttaa.",
+          "Ajanvarauksessa avustaja tarkistaa kalenterin ja tarjoaa vain oikeasti vapaita aikoja.",
+          "Varauksesta lähtee vahvistus potilaalle ja ilmoitus klinikalle."
+        ],
+        "escalation": [
+          "Potilas pyytää ihmistä → yhteydenottopyyntö henkilökunnalle.",
+          "Hätätilanne → kehotus soittaa 112 ja välitön ilmoitus henkilökunnalle.",
+          "Henkilökunta voi ottaa minkä tahansa keskustelun hoitoon, jolloin tekoäly ei vastaa siihen."
+        ],
+        "compliance": "Avustaja käyttää vain klinikan hyväksymää tietopankkia. Se ei arvioi oireita eikä anna hoitosuosituksia.",
+        "faq": [
+          {
+            "q": "Voiko avustaja varata päällekkäisen ajan?",
+            "a": "Ei. Vapaus tarkistetaan kalenterista vielä juuri ennen varauksen tallentamista."
+          },
+          {
+            "q": "Mitä tapahtuu, jos avustaja ei tiedä vastausta?",
+            "a": "Se ei arvaa, vaan ohjaa potilaan ottamaan yhteyttä klinikkaan tai jättää yhteydenottopyynnön."
+          }
+        ]
+      },
+      "pikavastaus": {
+        "name": "Pikavastaus",
+        "tagline": "Ottaa uuteen yhteydenottoon yhteyttä nopeasti, ennen kuin kiinnostus ehtii laantua.",
+        "features": [
+          "Tunnistaa uudet liidit kaikista kanavista.",
+          "Kvalifioi tarpeen ja ohjaa ajanvaraukseen.",
+          "Kirjaa jokaisen kontaktin liidin historiaan."
+        ],
+        "steps": [
+          "Uusi liidi saapuu (chat, WhatsApp, puhelu, lomake).",
+          "Avustaja ottaa yhteyttä ja esittäytyy tekoälyavustajaksi.",
+          "Tarve kartoitetaan ja potilaalle tarjotaan vapaita aikoja."
+        ],
+        "escalation": [
+          "Potilas pyytää ihmistä → yhteydenottopyyntö henkilökunnalle.",
+          "Henkilökunta voi ottaa keskustelun hoitoon milloin tahansa."
+        ],
+        "compliance": "Automaattinen soitto uudelle liidille on pilottivaiheessa; käyttöönotosta sovitaan klinikan kanssa. STOP-viestin lähettäneisiin ei oteta yhteyttä.",
+        "faq": [
+          {
+            "q": "Soittaako avustaja jo nyt automaattisesti?",
+            "a": "Automaattinen soitto on pilottivaiheessa. Viestikanavissa avustaja vastaa heti."
+          },
+          {
+            "q": "Voiko klinikka rajata yhteydenottoajat?",
+            "a": "Kyllä, yhteydenotot ajoitetaan klinikan kanssa sovittuihin aikoihin."
+          }
+        ]
+      },
+      "seuranta": {
+        "name": "Seuranta",
+        "tagline": "Muistaa ne liidit, joihin ei ole vielä palattu.",
+        "features": [
+          "Löytää kiinnostuneet liidit, joihin ei ole oltu yhteydessä hetkeen.",
+          "Lähettää lyhyen, henkilökohtaisen seurantaviestin.",
+          "Pysähtyy heti, jos potilas vastaa STOP."
+        ],
+        "steps": [
+          "Liidi on vaiheessa 'kuuma' tai 'arviointi' eikä häneen ole oltu yhteydessä.",
+          "Avustaja lähettää seurantaviestin.",
+          "Vastaukseen vastaa Vastaanotto-avustaja tai henkilökunta."
+        ],
+        "escalation": [
+          "Potilaan kysymys, johon tietopankki ei vastaa → ohjaus henkilökunnalle.",
+          "Henkilökunta voi ottaa keskustelun hoitoon."
+        ],
+        "compliance": "Seuranta liittyy potilaan omaan yhteydenottoon. STOP-viestin lähettäneille ei lähetetä mitään.",
+        "faq": [
+          {
+            "q": "Montako viestiä avustaja lähettää?",
+            "a": "Klinikka päättää säännöt; avustaja ei lähetä viestejä kieltäytyneille."
+          },
+          {
+            "q": "Mistä kanavasta viesti lähtee?",
+            "a": "WhatsAppista tai tekstiviestinä sen mukaan, mitä klinikalla on käytössä."
+          }
+        ]
+      },
+      "heratys": {
+        "name": "Herätys",
+        "tagline": "Muistuttaa vanhoja liidejä klinikasta — vain heitä, jotka ovat antaneet markkinointiluvan.",
+        "features": [
+          "Löytää liidit, joihin ei ole oltu yhteydessä pitkään aikaan ja joilla ei ole varattua aikaa.",
+          "Lähettää viestin vain markkinointiluvan antaneille.",
+          "Jokaisessa viestissä on poistumisohje."
+        ],
+        "steps": [
+          "Avustaja etsii hiljaiset liidit, joilla on voimassa oleva markkinointilupa.",
+          "Liidi saa lyhyen viestin ja ohjeen, miten viesteistä voi kieltäytyä.",
+          "Kiinnostunut potilas ohjataan ajanvaraukseen."
+        ],
+        "escalation": [
+          "Potilas pyytää ihmistä → yhteydenottopyyntö henkilökunnalle."
+        ],
+        "compliance": "Kampanjaviesti: lähetetään vain markkinointiluvan antaneille, ja vastaus STOP lopettaa viestit pysyvästi.",
+        "faq": [
+          {
+            "q": "Lähteekö viesti kaikille vanhoille liideille?",
+            "a": "Ei. Vain niille, jotka ovat antaneet markkinointiluvan eivätkä ole kieltäytyneet viesteistä."
+          },
+          {
+            "q": "Miten potilas kieltäytyy?",
+            "a": "Vastaamalla STOP (tai esim. PYSÄYTÄ). Kieltäytyminen vahvistetaan viestillä."
+          }
+        ]
+      },
+      "ajanhallinta": {
+        "name": "Ajanhallinta",
+        "tagline": "Muistuttaa tulevista ajoista ja täyttää peruuntuneet ajat jonotuslistalta.",
+        "features": [
+          "Lähettää muistutuksen ennen varattua aikaa.",
+          "Potilas voi perua ajan vahvistusviestin linkistä.",
+          "Peruuntunut aika tarjotaan jonotuslistan sopivalle potilaalle."
+        ],
+        "steps": [
+          "Aika varataan; potilas saa vahvistuksen ja peruutuslinkin.",
+          "Ennen käyntiä lähtee muistutus.",
+          "Jos aika perutaan, se täytetään jonotuslistalta."
+        ],
+        "escalation": [
+          "Ongelmat ajanvarauksessa → henkilökunta näkee tapahtumat kalenterissa ja tapahtumavirrassa."
+        ],
+        "compliance": "Muistutus on tiedottamista eikä vaadi markkinointilupaa. STOP-viestin lähettäneille ei lähetetä automaattisia viestejä.",
+        "faq": [
+          {
+            "q": "Tarvitaanko muistutuksiin markkinointilupa?",
+            "a": "Ei, ajanvarausmuistutus on palveluun liittyvää tiedottamista."
+          },
+          {
+            "q": "Miten jonotuslistan potilas valitaan?",
+            "a": "Palvelun ja jonotuslistan prioriteetin mukaan; viesteistä kieltäytyneet ohitetaan."
+          }
+        ]
+      },
+      "esivalmistelu": {
+        "name": "Esivalmistelu",
+        "tagline": "Lähettää klinikan hyväksymät valmisteluohjeet oikeaan aikaan ennen käyntiä.",
+        "features": [
+          "Valmisteluohje 7, 2 ja 1 päivää ennen käyntiä sekä käyntipäivän aamuna.",
+          "Ohje valitaan varatun palvelun mukaan klinikan hyväksymistä pohjista.",
+          "Edellisenä päivänä potilaalta kysytään, onko hän valmis."
+        ],
+        "steps": [
+          "Klinikka kirjoittaa ja hyväksyy ohjeet palveluittain (esim. paasto, lääkkeet, mukaan otettavat).",
+          "Avustaja lähettää ohjeen aikataulun mukaan.",
+          "Edellisenä päivänä potilas vastaa KYLLÄ tai EI.",
+          "Vastaus EI → henkilökunta saa ilmoituksen."
+        ],
+        "escalation": [
+          "Potilas ei ole valmis → yhteydenottopyyntö henkilökunnalle.",
+          "Terveyteen liittyvät kysymykset ohjataan henkilökunnalle."
+        ],
+        "compliance": "Avustaja lähettää vain ohjeita, jotka klinikan vastuuhenkilö on hyväksynyt. Tekoäly ei kirjoita eikä muokkaa hoito-ohjeita.",
+        "faq": [
+          {
+            "q": "Mitä jos palvelulle ei ole hyväksyttyä ohjetta?",
+            "a": "Silloin viestiä ei lähetetä. Ajolokiin kirjataan, että ohje puuttuu."
+          },
+          {
+            "q": "Tarvitaanko markkinointilupa?",
+            "a": "Ei. Valmisteluohje liittyy potilaan varaamaan käyntiin."
+          }
+        ]
+      },
+      "jalkihoito": {
+        "name": "Jälkihoito",
+        "tagline": "Pitää yhteyttä hoidon jälkeen ja välittää oireet heti henkilökunnalle.",
+        "features": [
+          "Viesti hoitoa seuraavana päivänä ja klinikan määrittäminä kriittisinä toipumispäivinä.",
+          "Muistutus ennen kontrollikäyntiä.",
+          "Oireista kertova vastaus ohjataan heti henkilökunnalle."
+        ],
+        "steps": [
+          "Klinikka hyväksyy jälkihoito-ohjeen ja seurantapäivät palveluittain.",
+          "Avustaja lähettää ohjeen sovittuina päivinä.",
+          "Jos potilas kertoo kivusta, turvotuksesta, verenvuodosta tai kuumeesta, henkilökunta saa välittömän ilmoituksen."
+        ],
+        "escalation": [
+          "Komplikaatioon viittaava vastaus → välitön yhteydenottopyyntö henkilökunnalle.",
+          "Hätätilanne → kehotus soittaa 112 ja ilmoitus henkilökunnalle."
+        ],
+        "compliance": "Avustaja ei tee diagnooseja eikä rauhoittele kertomalla oireen olevan normaali. Arvion tekee aina henkilökunta.",
+        "faq": [
+          {
+            "q": "Arvioiko avustaja, onko oire vaarallinen?",
+            "a": "Ei. Se välittää viestin henkilökunnalle ja kehottaa hätätilanteessa soittamaan 112."
+          },
+          {
+            "q": "Kuka päättää seurantapäivät?",
+            "a": "Klinikka, jokaiselle palvelulle erikseen."
+          }
+        ]
+      },
+      "arvostelut": {
+        "name": "Arvostelut",
+        "tagline": "Kysyy käynnin jälkeen, miten meni, ja tarjoaa kaikille saman arvostelulinkin.",
+        "features": [
+          "Tyytyväisyyskysymys samana tai seuraavana päivänä käynnin jälkeen (klinikan valinta).",
+          "Sama Google-arvostelulinkki jokaiselle — ei suodatusta vastauksen perusteella.",
+          "Kielteinen vastaus välitetään henkilökunnalle."
+        ],
+        "steps": [
+          "Käynti päättyy.",
+          "Potilas saa kysymyksen ja arvostelulinkin.",
+          "Kielteinen vastaus → ilmoitus henkilökunnalle; linkki pysyy silti potilaan käytössä."
+        ],
+        "escalation": [
+          "Kielteinen palaute → yhteydenottopyyntö henkilökunnalle."
+        ],
+        "compliance": "Arvosteluista ei anneta lahjoja eikä alennuksia, eikä linkkiä lähetetä vain tyytyväisille. Viesti lähetetään vain markkinointiluvan antaneille, ja siinä on poistumisohje.",
+        "faq": [
+          {
+            "q": "Lähetetäänkö linkki vain tyytyväisille?",
+            "a": "Ei. Kaikki kysymyksen saaneet saavat saman linkin vastauksesta riippumatta."
+          },
+          {
+            "q": "Mihin kielteinen palaute menee?",
+            "a": "Henkilökunnalle yhteydenottopyyntönä, jotta asiaan voidaan reagoida."
+          }
+        ]
+      },
+      "kontrollikutsu": {
+        "name": "Kontrollikutsu",
+        "tagline": "Kutsuu potilaat kontrollikäynnille, kun edellisestä käynnistä on kulunut sovittu aika.",
+        "features": [
+          "Klinikka valitsee aikavälin kuukausina.",
+          "Kutsu vain potilaille, joilla ei ole tulevaa aikaa.",
+          "Vain markkinointiluvan antaneille; poistumisohje jokaisessa viestissä."
+        ],
+        "steps": [
+          "Avustaja etsii potilaat, joiden viimeisestä käynnistä on kulunut valittu aika.",
+          "Potilas saa kutsun ja voi vastata viestiin varatakseen ajan.",
+          "Samaa potilasta ei kutsuta uudelleen ennen seuraavaa jaksoa."
+        ],
+        "escalation": [
+          "Potilaan kysymykset ohjataan Vastaanotto-avustajalle tai henkilökunnalle."
+        ],
+        "compliance": "Kampanjaviesti: lähetetään vain markkinointiluvan antaneille. Vastaus STOP lopettaa viestit.",
+        "faq": [
+          {
+            "q": "Kuinka usein kutsu lähtee?",
+            "a": "Kerran jaksossa, jonka pituuden klinikka määrittää asetuksissa."
+          },
+          {
+            "q": "Entä potilaat, joilla on jo aika?",
+            "a": "Heille ei lähetetä kutsua."
+          }
+        ]
+      }
+    }
   }
 }

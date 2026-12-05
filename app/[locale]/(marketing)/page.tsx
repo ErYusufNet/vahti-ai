@@ -50,6 +50,12 @@ export default async function LandingPage() {
     { title: t("steps.step3Title"), desc: t("steps.step3Desc") },
   ];
 
+  // Görev 4 — käyttöönoton neljä vaihetta.
+  const rollout = (["analysis", "setup", "pilot", "scale"] as const).map((k) => ({
+    title: t(`rollout.${k}Title`),
+    desc: t(`rollout.${k}Desc`),
+  }));
+
   // Avausesittely: otsikot suoraan features-käännöksistä, kuvaukset niiden lyhennelmiä.
   const introCards = [
     { title: t("features.voiceTitle"), desc: t("intro.voiceShort") },
@@ -202,6 +208,9 @@ export default async function LandingPage() {
           <Reveal>
             <IntegrationShowcase />
           </Reveal>
+          <p style={{ textAlign: "center", marginTop: "1.2rem" }}>
+            <Link href="/integrations">{tIntg("allLink")}</Link>
+          </p>
         </div>
       </section>
 
@@ -220,6 +229,25 @@ export default async function LandingPage() {
           <p className="mkt-calc__link">
             <Link href="/calculator">{t("calc.fullCalculatorLink")}</Link>
           </p>
+        </div>
+      </section>
+
+      {/* 6.5 — KÄYTTÖÖNOTTO (Görev 4): Analyysi → Käyttöönotto → Hallittu aloitus → Laajentaminen */}
+      <section className="mkt-section" id="kayttoonotto" style={{ background: "#eef2f7" }}>
+        <div className="mkt-shell">
+          <Reveal className="mkt-section__head mkt-section__head--center">
+            <h2>{t("rollout.title")}</h2>
+            <p className="mkt-section__sub">{t("rollout.subtitle")}</p>
+          </Reveal>
+          <ol className="mkt-steps mkt-steps--4">
+            {rollout.map((s, i) => (
+              <Reveal key={s.title} as="li" delay={i * 90} className="mkt-step">
+                <div className="mkt-step__num">{i + 1}</div>
+                <h3>{s.title}</h3>
+                <p>{s.desc}</p>
+              </Reveal>
+            ))}
+          </ol>
         </div>
       </section>
 

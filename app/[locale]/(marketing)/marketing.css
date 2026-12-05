@@ -2303,3 +2303,88 @@
   color: var(--accent-2);
   font-weight: 600;
 }
+
+/* --- Görev 4: avustajasivut (/assistants, /assistants/[slug]) --- */
+.mkt-asst__cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+.mkt-asst {
+  display: grid;
+  gap: 1.4rem;
+  max-width: 860px;
+}
+.mkt-asst__block {
+  background: #fff;
+  border: 1px solid var(--line, #e3e8ef);
+  border-radius: 18px;
+  padding: 1.4rem 1.5rem;
+}
+.mkt-asst__block h2 {
+  font-size: 1.2rem;
+  margin-bottom: 0.7rem;
+}
+.mkt-asst__block--note {
+  background: #f4f8ff;
+}
+.mkt-asst__list,
+.mkt-asst__steps {
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.45rem;
+  color: var(--muted);
+}
+.mkt-asst__list {
+  list-style: disc;
+}
+.mkt-asst__steps {
+  list-style: decimal;
+}
+.mkt-asst__muted {
+  margin-top: 0.6rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.mkt-asst__faq {
+  display: grid;
+  gap: 0.9rem;
+}
+.mkt-asst__faq dt {
+  font-weight: 700;
+}
+.mkt-asst__faq dd {
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+}
+.mkt-asst__others {
+  margin-top: 2rem;
+  text-align: center;
+}
+.mkt-asst__others h3 {
+  font-size: 1rem;
+  margin-bottom: 0.6rem;
+}
+.mkt-asst__others ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.1rem;
+  list-style: none;
+  padding: 0;
+}
+
+/* --- Görev 4: käyttöönoton neljä vaihetta --- */
+.mkt-steps--4 {
+  grid-template-columns: repeat(4, 1fr);
+  list-style: none;
+  padding: 0;
+}
+@media (max-width: 940px) {
+  .mkt-steps--4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 620px) {
+  .mkt-steps--4 {
+    grid-template-columns: 1fr;
+  }
+}
